@@ -26,4 +26,13 @@ func main() {
 	}
 
 	fmt.Println(sqliteVersion)
+
+	// genre := Genre{
+
+	// 	Name: "Rom-com",
+	// }
+
+	//fmt.Println(CreateGenres(db, genre))
+
+    // fmt.Println(DeleateGenres(db, 200))
 }

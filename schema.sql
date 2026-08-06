@@ -55,3 +55,8 @@ CREATE INDEX IF NOT EXISTS idx_movies_title ON movies(title);
 CREATE INDEX IF NOT EXISTS idx_actors_name ON actors(name);
 CREATE INDEX IF NOT EXISTS idx_movie_genres_genre ON movie_genres(genre_id);
 CREATE INDEX IF NOT EXISTS idx_movie_actors_actor ON movie_actors(actor_id);
+
+-- Seed data. OR IGNORE so re-running InitDB against an existing db is a
+-- no-op instead of failing on the genres.id primary key.
+-- INSERT OR IGNORE INTO genres (id, name)
+-- VALUES (1, 'HORROR');
