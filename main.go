@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"net/http"
 
 	_ "github.com/glebarez/go-sqlite"
 )
@@ -26,7 +28,13 @@ func main() {
 	}
 
 	fmt.Println(sqliteVersion)
-
+	
+	mux := http.NewServeMux()
+	
+	fmt.Println("Server is running at http://localhost:8080")
+	if err := http.ListenAndServe(":8080", mux); err != nil{
+		log.Fatal(err)
+	}
 	// genre := Genre{
 
 	// 	Name: "Rom-com",
