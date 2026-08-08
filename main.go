@@ -42,5 +42,5 @@ func main() {
 
 	//fmt.Println(CreateGenres(db, genre))
 
-    // fmt.Println(DeleateGenres(db, 200))
+    // fmt.Println(DeleteGenres(db, 200))
 }
