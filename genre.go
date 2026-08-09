@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 )
 
 type Genre struct {
@@ -10,10 +9,14 @@ type Genre struct {
 	Name string `json:"name"`
 }
 
-func GetGenreByID(db *sql.DB, id int) (Genre, error) {
+type GenreRepo struct {
+	DB *sql.DB
+}
+
+func (r *GenreRepo) GetGenreByID(id int) (Genre, error) {
 	var g Genre
 
-	row := db.QueryRow("SELECT id, name FROM genres WHERE id = ?", id)
+	row := r.DB.QueryRow("SELECT id, name FROM genres WHERE id = ?", id)
 	err := row.Scan(&g.ID, &g.Name)
 	if err != nil {
 		return Genre{}, err
@@ -22,8 +25,8 @@ func GetGenreByID(db *sql.DB, id int) (Genre, error) {
 	return g, nil
 }
 
-func GetAllGenres(db *sql.DB) ([]Genre, error) {
-	rows, err := db.Query("SELECT id, name FROM genres")
+func (r *GenreRepo) GetAllGenres() ([]Genre, error) {
+	rows, err := r.DB.Query("SELECT id, name FROM genres")
 	if err != nil {
 		return nil, err
 	}
@@ -45,8 +48,8 @@ func GetAllGenres(db *sql.DB) ([]Genre, error) {
 	return genres, nil
 }
 
-func CreateGenres(db *sql.DB, g Genre) (Genre, error) {
-	result, err := db.Exec("INSERT INTO genres (name)VALUES (?)", g.Name)
+func (r *GenreRepo) CreateGenre(g Genre) (Genre, error) {
+	result, err := r.DB.Exec("INSERT INTO genres (name)VALUES (?)", g.Name)
 	if err != nil {
 		return Genre{}, err
 	}
@@ -56,29 +59,29 @@ func CreateGenres(db *sql.DB, g Genre) (Genre, error) {
 	}
 
 	g.ID = int(id)
-	fmt.Println(g.ID)
+
 	return g, nil
 }
 
-func CountMoviesForGenre(db *sql.DB, genreID int) (int, error) {
+func (r *GenreRepo) CountMoviesForGenre(genreID int) (int, error) {
 	var count int
-	row := db.QueryRow("SELECT COUNT(*) FROM movie_genres WHERE genre_id = ?", genreID)
+	row := r.DB.QueryRow("SELECT COUNT(*) FROM movie_genres WHERE genre_id = ?", genreID)
 
 	err := row.Scan(&count)
 
 	return count, err
 }
 
-func DeleteGenres(db *sql.DB, id int) error {
+func (r *GenreRepo) DeleteGenre(id int) error {
 
-	num, err3 := CountMoviesForGenre(db, id)
+	num, err3 := r.CountMoviesForGenre(id)
 
-	if err3 != nil {
+	if err3 != nil {	
 		return err3
 	}
 
 	if num > 0 {
-		genre, err := GetGenreByID(db, id)
+		genre, err := r.GetGenreByID(id)
 		if err != nil {
 			return err
 		}
@@ -88,7 +91,7 @@ func DeleteGenres(db *sql.DB, id int) error {
 		}
 	}
 
-	result, err := db.Exec("DELETE FROM genres WHERE id = ?", id)
+	result, err := r.DB.Exec("DELETE FROM genres WHERE id = ?", id)
 	if err != nil {
 		return err
 	}
@@ -107,8 +110,8 @@ func DeleteGenres(db *sql.DB, id int) error {
 
 }
 
-func ForceDelete(db *sql.DB, id int) error {
-	tx, err := db.Begin()
+func (r *GenreRepo) ForceDelete(id int) error {
+	tx, err := r.DB.Begin()
 	if err != nil {
 		return err
 	}
@@ -145,8 +148,8 @@ func ForceDelete(db *sql.DB, id int) error {
 	return tx.Commit()
 }
 
-func UpdateGenres(db *sql.DB, g Genre) (Genre, error) {
-	result, err := db.Exec("UPDATE genres SET name = ? WHERE id = ?", g.Name, g.ID)
+func (r *GenreRepo) UpdateGenre(g Genre) (Genre, error) {
+	result, err := r.DB.Exec("UPDATE genres SET name = ? WHERE id = ?", g.Name, g.ID)
 	if err != nil {
 		return Genre{}, err
 	}

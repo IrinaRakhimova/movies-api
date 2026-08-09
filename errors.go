@@ -16,7 +16,7 @@ var (
 
 func (err HasAssociatedMoviesError)  Error() string{
     return fmt.Sprintf(
-        "Cannot delete genre %s because it has %d assoociated movies.", 
+        "Cannot delete genre %s because it has %d associated movies.", 
         err.GenreName,
         err.Count,
     )
