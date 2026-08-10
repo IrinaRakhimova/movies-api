@@ -19,8 +19,9 @@ func (r *GenreRepo) GetGenreByID(id int) (Genre, error) {
 	row := r.DB.QueryRow("SELECT id, name FROM genres WHERE id = ?", id)
 	err := row.Scan(&g.ID, &g.Name)
 	if err != nil {
-		return Genre{}, err
+		return Genre{},ErrNotFound
 	}
+
 
 	return g, nil
 }
