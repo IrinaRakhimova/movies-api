@@ -26,21 +26,18 @@ func main() {
 		fmt.Println(err)
 		return
 	}
+	repo := &GenreRepo{DB: db}
+	genreHandler := &GenreHandler{gnrRepo: repo}
 
 	fmt.Println(sqliteVersion)
-	
+
 	mux := http.NewServeMux()
-	
+
+	mux.HandleFunc("GET /api/genres", genreHandler.GetAll)
+
 	fmt.Println("Server is running at http://localhost:8080")
-	if err := http.ListenAndServe(":8080", mux); err != nil{
+	if err := http.ListenAndServe(":8080", mux); err != nil {
 		log.Fatal(err)
 	}
-	// genre := Genre{
 
-	// 	Name: "Rom-com",
-	// }
-
-	//fmt.Println(CreateGenres(db, genre))
-
-    // fmt.Println(DeleateGenres(db, 200))
 }

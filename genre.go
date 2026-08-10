@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 )
 
 type Genre struct {
@@ -10,44 +9,47 @@ type Genre struct {
 	Name string `json:"name"`
 }
 
-func GetGenreByID(db *sql.DB, id int) (Genre, error) {
-    var g Genre
-
-    row := db.QueryRow("SELECT id, name FROM genres WHERE id = ?", id)
-    err := row.Scan(&g.ID, &g.Name)
-    if err != nil {
-        return Genre{}, err
-    }
-
-    return g, nil
+type GenreRepo struct {
+	DB *sql.DB
 }
 
-func GetAllGenres(db *sql.DB) ([]Genre, error) {
-    rows, err := db.Query("SELECT id, name FROM genres")
-    if err != nil {
-        return nil, err
-    }
-    defer rows.Close()
+func (r *GenreRepo) GetGenreByID(id int) (Genre, error) {
+	var g Genre
 
-    var genres []Genre
-    for rows.Next() {
-        var g Genre
-        if err := rows.Scan(&g.ID, &g.Name); err != nil {
-            return nil, err
-        }
-        genres = append(genres, g)
-    }
+	row := r.DB.QueryRow("SELECT id, name FROM genres WHERE id = ?", id)
+	err := row.Scan(&g.ID, &g.Name)
+	if err != nil {
+		return Genre{}, err
+	}
 
-
-    if err := rows.Err(); err != nil {
-        return nil, err
-    }
-
-    return genres, nil
+	return g, nil
 }
 
-func CreateGenres(db *sql.DB, g Genre) (Genre, error){
-	result, err := db.Exec("INSERT INTO genres (name)VALUES (?)", g.Name)
+func (r *GenreRepo) GetAllGenres() ([]Genre, error) {
+	rows, err := r.DB.Query("SELECT id, name FROM genres")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var genres []Genre
+	for rows.Next() {
+		var g Genre
+		if err := rows.Scan(&g.ID, &g.Name); err != nil {
+			return nil, err
+		}
+		genres = append(genres, g)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return genres, nil
+}
+
+func (r *GenreRepo) CreateGenre(g Genre) (Genre, error) {
+	result, err := r.DB.Exec("INSERT INTO genres (name)VALUES (?)", g.Name)
 	if err != nil {
 		return Genre{}, err
 	}
@@ -57,26 +59,109 @@ func CreateGenres(db *sql.DB, g Genre) (Genre, error){
 	}
 
 	g.ID = int(id)
-	fmt.Println(g.ID)
-	return g , nil 
+
+	return g, nil
 }
 
-func DeleateGenres(db *sql.DB, id int) error {
-		result, err := db.Exec("DELETE FROM genres WHERE id = ?", id)
+func (r *GenreRepo) CountMoviesForGenre(genreID int) (int, error) {
+	var count int
+	row := r.DB.QueryRow("SELECT COUNT(*) FROM movie_genres WHERE genre_id = ?", genreID)
+
+	err := row.Scan(&count)
+
+	return count, err
+}
+
+func (r *GenreRepo) DeleteGenre(id int) error {
+
+	num, err3 := r.CountMoviesForGenre(id)
+
+	if err3 != nil {	
+		return err3
+	}
+
+	if num > 0 {
+		genre, err := r.GetGenreByID(id)
 		if err != nil {
 			return err
 		}
-
-		rows, err := result.RowsAffected()
-
-		if err != nil {
-			return err
+		return HasAssociatedMoviesError{
+			GenreName: genre.Name,
+			Count:     num,
 		}
+	}
 
-		if rows == 0 {
-			return ErrNotFound
-		}
+	result, err := r.DB.Exec("DELETE FROM genres WHERE id = ?", id)
+	if err != nil {
+		return err
+	}
 
-		return nil 
+	rows, err := result.RowsAffected()
 
+	if err != nil {
+		return err
+	}
+
+	if rows == 0 {
+		return ErrNotFound
+	}
+
+	return nil
+
+}
+
+func (r *GenreRepo) ForceDelete(id int) error {
+	tx, err := r.DB.Begin()
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(
+		"DELETE FROM movie_genres WHERE genre_id = ?",
+		id,
+	)
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	result, err := tx.Exec(
+		"DELETE FROM genres WHERE id = ?",
+		id,
+	)
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	if rows == 0 {
+		tx.Rollback()
+		return ErrNotFound
+	}
+
+	return tx.Commit()
+}
+
+func (r *GenreRepo) UpdateGenre(g Genre) (Genre, error) {
+	result, err := r.DB.Exec("UPDATE genres SET name = ? WHERE id = ?", g.Name, g.ID)
+	if err != nil {
+		return Genre{}, err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return Genre{}, err
+	}
+
+	if rows == 0 {
+		return Genre{}, ErrNotFound
+	}
+
+	return g, nil
 }
