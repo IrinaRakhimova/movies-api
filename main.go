@@ -29,11 +29,17 @@ func main() {
 	repo := &GenreRepo{DB: db}
 	genreHandler := &GenreHandler{gnrRepo: repo}
 
+	actorRepo := &ActorRepo{DB: db}
+	actorService := &ActorService{repo: actorRepo}
+	actorHandler := &ActorHandler{service: actorService}
+
 	fmt.Println(sqliteVersion)
 
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/genres", genreHandler.GetAll)
+
+	mux.HandleFunc("GET /api/actors", actorHandler.GetAll)
 
 	fmt.Println("Server is running at http://localhost:8080")
 	if err := http.ListenAndServe(":8080", mux); err != nil {

@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 )
 
 type Actor struct {
@@ -15,23 +14,26 @@ type ActorRepo struct {
 	DB *sql.DB
 }
 
-func (r *ActorRepo) GetAllActors() ([]string, error) {
-	rows, err := r.DB.Query("SELECT username FROM actors")
+func (r *ActorRepo) GetAllActors() ([]Actor, error) {
+	rows, err := r.DB.Query("SELECT id, name, birth_date FROM actors ORDER BY id")
 	if err != nil {
-		return nil, fmt.Errorf("error")
+		return nil, err
 	}
 	defer rows.Close()
 	
-	var usernames []string
+	actors := []Actor{}
 
 	for rows.Next() {
-		var name string
+		var actor Actor
 
-		if err := rows.Scan(&name); err != nil {
-			return nil, fmt.Errorf("error")
+		if err := rows.Scan(&actor.ID, &actor.Name, &actor.BirthDate); err != nil {
+			return nil, err
 		}
-		usernames = append(usernames, name)
+		actors = append(actors, actor)
 	}
-return usernames, nil
 
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+return actors, nil
 }
