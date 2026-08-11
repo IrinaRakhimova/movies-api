@@ -9,6 +9,10 @@ type Actor struct {
 	Name      string `json:"name"`
 	BirthDate string `json:"birthDate"`
 }
+type CreateActorRequest struct {
+	Name      string `json:"name"`
+	BirthDate string `json:"birthDate"`
+}
 
 type ActorRepo struct {
 	DB *sql.DB
@@ -37,3 +41,20 @@ func (r *ActorRepo) GetAllActors() ([]Actor, error) {
 	}
 return actors, nil
 }
+
+func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
+	result, err := r.DB.Exec("INSERT INTO actors (name, birth_date) VALUES (?,?) actor.Name, actor.BirthDate,")
+	if err != nil {
+		return Actor{}, err
+	}
+
+	id, err := result.LastInsertId()
+
+	if err != nil {
+		return Actor{}, err
+	}
+
+	actor.ID = int(id)
+	return actor, nil
+}
+

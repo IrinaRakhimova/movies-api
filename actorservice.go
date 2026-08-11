@@ -13,3 +13,13 @@ func (s *ActorService) GetAll() ([]Actor, error) {
 
 		return actors, nil
 }
+
+func (s *ActorService) Create(input CreateActorRequest) (Actor, error) {
+		actor, err := s.repo.CreateActor(input)
+
+		if err != nil {
+			return Actor{}, err
+		}
+
+		return actor, nil
+}
