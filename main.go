@@ -38,6 +38,12 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/genres", genreHandler.GetAll)
+	mux.HandleFunc("POST /api/genres", genreHandler.Create)
+	mux.HandleFunc("GET /api/genres/{id}", genreHandler.GetByID)
+	mux.HandleFunc("PATCH /api/genres/{id}", genreHandler.Update)
+	mux.HandleFunc("DELETE /api/genres/{id}", genreHandler.Delete)
+
+
 
 	mux.HandleFunc("GET /api/actors", actorHandler.GetAll)
 

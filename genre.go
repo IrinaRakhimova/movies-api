@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 )
 
 type Genre struct {
@@ -18,6 +19,9 @@ func (r *GenreRepo) GetGenreByID(id int) (Genre, error) {
 
 	row := r.DB.QueryRow("SELECT id, name FROM genres WHERE id = ?", id)
 	err := row.Scan(&g.ID, &g.Name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Genre{}, ErrNotFound
+	}
 	if err != nil {
 		return Genre{}, err
 	}
@@ -25,8 +29,12 @@ func (r *GenreRepo) GetGenreByID(id int) (Genre, error) {
 	return g, nil
 }
 
-func (r *GenreRepo) GetAllGenres() ([]Genre, error) {
-	rows, err := r.DB.Query("SELECT id, name FROM genres")
+func (r *GenreRepo) GetAllGenres(limit int, offset int) ([]Genre, error) {
+	rows, err := r.DB.Query(
+		"SELECT id, name FROM genres ORDER by id LIMIT ? OFFSET ?",
+		limit,
+		offset,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +84,7 @@ func (r *GenreRepo) DeleteGenre(id int) error {
 
 	num, err3 := r.CountMoviesForGenre(id)
 
-	if err3 != nil {	
+	if err3 != nil {
 		return err3
 	}
 
@@ -108,6 +116,15 @@ func (r *GenreRepo) DeleteGenre(id int) error {
 
 	return nil
 
+}
+
+func (r *GenreRepo) CountGenres() (int, error) {
+	var count int
+	row := r.DB.QueryRow("SELECT COUNT(*) FROM genres")
+
+	err := row.Scan(&count)
+
+	return count, err
 }
 
 func (r *GenreRepo) ForceDelete(id int) error {
