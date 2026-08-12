@@ -36,7 +36,10 @@ func main() {
 	mux.HandleFunc("GET /api/genres", genreHandler.GetAll)
 	mux.HandleFunc("POST /api/genres", genreHandler.Create)
 	mux.HandleFunc("GET /api/genres/{id}", genreHandler.GetByID)
+	mux.HandleFunc("PATCH /api/genres/{id}", genreHandler.Update)
 	mux.HandleFunc("DELETE /api/genres/{id}", genreHandler.Delete)
+
+
 
 	fmt.Println("Server is running at http://localhost:8080")
 	if err := http.ListenAndServe(":8080", mux); err != nil {

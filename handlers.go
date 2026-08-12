@@ -1,21 +1,22 @@
-package main 
-
+package main
 
 import (
-    "errors"
-    "net/http"
+	"errors"
+	"net/http"
 )
 
-func handleError(w http.ResponseWriter, err error){
-	if errors.Is(err, ErrNotFound){
-	 http.Error(w, err.Error(), http.StatusNotFound)
-	 return 
+func handleError(w http.ResponseWriter, err error) {
+	if errors.Is(err, ErrNotFound) {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
 	}
-	if errors.As(err, &HasAssociatedMoviesError{}){
+	if errors.As(err, &HasAssociatedMoviesError{}) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
-		return 
+		return
 	}
-	if err != nil{
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
+
+
