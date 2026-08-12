@@ -5,21 +5,20 @@ type ActorService struct {
 }
 
 func (s *ActorService) GetAll() ([]Actor, error) {
-		actors, err := s.repo.GetAllActors()
+	actors, err := s.repo.GetAllActors()
 
-		if err != nil {
-			return nil, err
-		}
+	if err != nil {
+		return nil, err
+	}
 
-		return actors, nil
+	return actors, nil
 }
 
 func (s *ActorService) Create(input CreateActorRequest) (Actor, error) {
-		actor, err := s.repo.CreateActor(input)
+	actor := Actor{
+		Name: input.Name,
+		BirthDate: input.BirthDate,
+	}
 
-		if err != nil {
-			return Actor{}, err
-		}
-
-		return actor, nil
+	return s.repo.CreateActor(actor)
 }

@@ -24,7 +24,7 @@ func (r *ActorRepo) GetAllActors() ([]Actor, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	actors := []Actor{}
 
 	for rows.Next() {
@@ -39,11 +39,11 @@ func (r *ActorRepo) GetAllActors() ([]Actor, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-return actors, nil
+	return actors, nil
 }
 
 func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
-	result, err := r.DB.Exec("INSERT INTO actors (name, birth_date) VALUES (?,?) actor.Name, actor.BirthDate,")
+	result, err := r.DB.Exec(`INSERT INTO actors (name, birth_date) VALUES (?,?)`, actor.Name, actor.BirthDate)
 	if err != nil {
 		return Actor{}, err
 	}
@@ -57,4 +57,3 @@ func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
 	actor.ID = int(id)
 	return actor, nil
 }
-

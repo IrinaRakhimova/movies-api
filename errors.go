@@ -2,7 +2,7 @@ package main
 
 import (
 	"errors"
-    "fmt"
+	"fmt"
 )
 
 type HasAssociatedMoviesError struct {
@@ -11,13 +11,13 @@ type HasAssociatedMoviesError struct {
 }
 
 var (
-	ErrNotFound            = errors.New("resource not found")
+	ErrNotFound = errors.New("resource not found")
 )
 
-func (err HasAssociatedMoviesError)  Error() string{
-    return fmt.Sprintf(
-        "Cannot delete genre %s because it has %d associated movies.", 
-        err.GenreName,
-        err.Count,
-    )
+func (err HasAssociatedMoviesError) Error() string {
+	return fmt.Sprintf(
+		"Cannot delete genre %s because it has %d associated movies.",
+		err.GenreName,
+		err.Count,
+	)
 }
