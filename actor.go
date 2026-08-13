@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 )
 
 type Actor struct {
@@ -55,5 +56,21 @@ func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
 	}
 
 	actor.ID = int(id)
+	return actor, nil
+}
+
+func (r *ActorRepo) GetActorById(id int) (Actor, error) {
+	var actor Actor
+
+	err := r.DB.QueryRow(`SELECT id, name, birth_date FROM actors WHERE id = ?`, id).Scan(&actor.ID, &actor.Name, &actor.BirthDate)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return Actor{}, ErrNotFound 
+	}
+
+	if err != nil {
+		return Actor{}, err
+	}
+
 	return actor, nil
 }

@@ -3,16 +3,17 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"net/http"
 	"io"
+	"net/http"
+	"strconv"
 )
 
 type ActorHandler struct {
 	service *ActorService
 }
 
-func (h *ActorHandler) GetAll(w http.ResponseWriter, r *http.Request) {
-	actors, err := h.service.GetAll()
+func (h *ActorHandler) GetAllActorsHandler(w http.ResponseWriter, r *http.Request) {
+	actors, err := h.service.GetAllActorsService()
 
 	if err != nil {
 		http.Error(w, "Failed to retrieve actors: "+err.Error(), http.StatusInternalServerError)
@@ -29,7 +30,7 @@ func (h *ActorHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *ActorHandler) CreateActor(w http.ResponseWriter, r *http.Request) {
+func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
 	var input CreateActorRequest
 
 	if err := decodeJSON(r, &input); err != nil {
@@ -37,13 +38,31 @@ func (h *ActorHandler) CreateActor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	actor, err := h.service.Create(input)
+	actor, err := h.service.CreateActorService(input)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
 	writeJSON(w, http.StatusCreated, actor)
+}
+
+func (h *ActorHandler) GetActorByIdHandler (w http.ResponseWriter, r *http.Request){
+	id, err := parseActorId(r)
+	if err != nil {
+		http.Error(w, "invalid actor id", http.StatusBadRequest)
+		return
+
+	}
+
+	actor, err := h.service.GetActorByIdService(id)
+	if err != nil {
+		handleError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, actor)
+
 }
 
 func decodeJSON(r *http.Request, destination any) error {
@@ -58,11 +77,20 @@ func decodeJSON(r *http.Request, destination any) error {
 		return errors.New("request body must contain one JSON object")
 	}
 
-	return  nil
+	return nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+func parseActorId(r *http.Request)(int, error) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || id < 1 {
+		return 0, errors.New("invalid actor id")
+	}
+
+	return id, nil
 }

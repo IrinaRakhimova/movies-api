@@ -43,8 +43,9 @@ func main() {
 	mux.HandleFunc("PATCH /api/genres/{id}", genreHandler.Update)
 	mux.HandleFunc("DELETE /api/genres/{id}", genreHandler.Delete)
 
-	mux.HandleFunc("GET /api/actors", actorHandler.GetAll)
-	mux.HandleFunc("POST /api/actors", actorHandler.CreateActor)
+	mux.HandleFunc("GET /api/actors", actorHandler.GetAllActorsHandler)
+	mux.HandleFunc("POST /api/actors", actorHandler.CreateActorHandler)
+	mux.HandleFunc("GET /api/actors/{id}", actorHandler.GetActorByIdHandler)
 
 	fmt.Println("Server is running at http://localhost:8080")
 	if err := http.ListenAndServe(":8080", mux); err != nil {

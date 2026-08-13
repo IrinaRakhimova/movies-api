@@ -4,7 +4,7 @@ type ActorService struct {
 	repo *ActorRepo
 }
 
-func (s *ActorService) GetAll() ([]Actor, error) {
+func (s *ActorService) GetAllActorsService() ([]Actor, error) {
 	actors, err := s.repo.GetAllActors()
 
 	if err != nil {
@@ -14,11 +14,15 @@ func (s *ActorService) GetAll() ([]Actor, error) {
 	return actors, nil
 }
 
-func (s *ActorService) Create(input CreateActorRequest) (Actor, error) {
+func (s *ActorService) CreateActorService(input CreateActorRequest) (Actor, error) {
 	actor := Actor{
-		Name: input.Name,
+		Name:      input.Name,
 		BirthDate: input.BirthDate,
 	}
 
 	return s.repo.CreateActor(actor)
+}
+
+func (s *ActorService) GetActorByIdService(id int) (Actor, error) {
+	return s.repo.GetActorById(id)
 }
