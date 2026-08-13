@@ -13,38 +13,23 @@ type ActorHandler struct {
 }
 
 func (h *ActorHandler) GetAllActorsHandler(w http.ResponseWriter, r *http.Request) {
-	actors, err := h.service.GetAllActorsService()
+	name := r.URL.Query().Get("name")
+
+	var actors []Actor
+	var err error
+
+	if name != "" {
+		actors, err = h.service.GetActorsByNameService(name)
+	} else {
+		actors, err = h.service.GetAllActorsService()
+	}
 
 	if err != nil {
-		http.Error(w, "Failed to retrieve actors: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-
-	w.WriteHeader(http.StatusOK)
-
-	if err := json.NewEncoder(w).Encode(actors); err != nil {
-		http.Error(w, "Failed to retrieve actors: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-}
-
-func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
-	var input CreateActorRequest
-
-	if err := decodeJSON(r, &input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	actor, err := h.service.CreateActorService(input)
-	if err != nil {
-		handleError(w, err)
-		return
-	}
-
-	writeJSON(w, http.StatusCreated, actor)
+			handleError(w, err)
+			return
+		}
+	writeJSON(w, http.StatusOK, actors)
+	
 }
 
 func (h *ActorHandler) GetActorByIdHandler (w http.ResponseWriter, r *http.Request){
@@ -62,7 +47,40 @@ func (h *ActorHandler) GetActorByIdHandler (w http.ResponseWriter, r *http.Reque
 	}
 
 	writeJSON(w, http.StatusOK, actor)
+}
 
+func (h *ActorHandler) GetActorsByNameHandler (w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+
+	if name == "" {
+		http.Error(w, "query parameter 'name' is required", http.StatusBadRequest)
+        return
+	}
+
+	actors, err := h.service.GetActorsByNameService(name)
+	if err != nil {
+		handleError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, actors)
+}
+
+func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
+	var input CreateActorRequest
+
+	if err := decodeJSON(r, &input); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	actor, err := h.service.CreateActorService(input)
+	if err != nil {
+		handleError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, actor)
 }
 
 func decodeJSON(r *http.Request, destination any) error {

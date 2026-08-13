@@ -43,6 +43,22 @@ func (r *ActorRepo) GetAllActors() ([]Actor, error) {
 	return actors, nil
 }
 
+func (r *ActorRepo) GetActorById(id int) (Actor, error) {
+	var actor Actor
+
+	err := r.DB.QueryRow(`SELECT id, name, birth_date FROM actors WHERE id = ?`, id).Scan(&actor.ID, &actor.Name, &actor.BirthDate)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return Actor{}, ErrNotFound 
+	}
+
+	if err != nil {
+		return Actor{}, err
+	}
+
+	return actor, nil
+}
+
 func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
 	result, err := r.DB.Exec(`INSERT INTO actors (name, birth_date) VALUES (?,?)`, actor.Name, actor.BirthDate)
 	if err != nil {
@@ -59,18 +75,31 @@ func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
 	return actor, nil
 }
 
-func (r *ActorRepo) GetActorById(id int) (Actor, error) {
-	var actor Actor
-
-	err := r.DB.QueryRow(`SELECT id, name, birth_date FROM actors WHERE id = ?`, id).Scan(&actor.ID, &actor.Name, &actor.BirthDate)
-
-	if errors.Is(err, sql.ErrNoRows) {
-		return Actor{}, ErrNotFound 
-	}
+func (r *ActorRepo)GetActorsByName(name string) ([]Actor, error) {
+	rows, err := r.DB.Query(`SELECT id, name, birth_date FROM actors WHERE name LIKE ? COLLATE NOCASE`, "%"+name+"%")
 
 	if err != nil {
-		return Actor{}, err
+		return nil, err
 	}
 
-	return actor, nil
+	defer rows.Close()
+
+	actors := []Actor{}
+
+	for rows.Next() {
+		var actor Actor
+
+		if err := rows.Scan(
+			&actor.ID,
+			&actor.Name,
+			&actor.BirthDate,
+		); err != nil {
+			return nil, err
+		}
+
+		actors = append(actors, actor)
+	}
+	return actors, nil
 }
+
+
