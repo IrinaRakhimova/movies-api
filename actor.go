@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 )
 
 type Actor struct {
@@ -13,6 +14,13 @@ type Actor struct {
 type CreateActorRequest struct {
 	Name      string `json:"name"`
 	BirthDate string `json:"birthDate"`
+}
+
+type UpdateActorRequest struct {
+	ID        *int    `json:"id,omitempty"`
+	Name      *string `json:"name,omitempty"`
+	BirthDate *string `json:"birthDate,omitempty"`
+	MovieIDs  *[]int  `json:"movieIds,omitempty"`
 }
 
 type ActorRepo struct {
@@ -59,22 +67,6 @@ func (r *ActorRepo) GetActorById(id int) (Actor, error) {
 	return actor, nil
 }
 
-func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
-	result, err := r.DB.Exec(`INSERT INTO actors (name, birth_date) VALUES (?,?)`, actor.Name, actor.BirthDate)
-	if err != nil {
-		return Actor{}, err
-	}
-
-	id, err := result.LastInsertId()
-
-	if err != nil {
-		return Actor{}, err
-	}
-
-	actor.ID = int(id)
-	return actor, nil
-}
-
 func (r *ActorRepo)GetActorsByName(name string) ([]Actor, error) {
 	rows, err := r.DB.Query(`SELECT id, name, birth_date FROM actors WHERE name LIKE ? COLLATE NOCASE`, "%"+name+"%")
 
@@ -101,5 +93,82 @@ func (r *ActorRepo)GetActorsByName(name string) ([]Actor, error) {
 	}
 	return actors, nil
 }
+
+func (r *ActorRepo) CreateActor(actor Actor) (Actor, error) {
+	result, err := r.DB.Exec(`INSERT INTO actors (name, birth_date) VALUES (?,?)`, actor.Name, actor.BirthDate)
+	if err != nil {
+		return Actor{}, err
+	}
+
+	id, err := result.LastInsertId()
+
+	if err != nil {
+		return Actor{}, err
+	}
+
+	actor.ID = int(id)
+	return actor, nil
+}
+
+func (r *ActorRepo) UpdateActor(actor Actor) (Actor, error) {
+	result, err := r.DB.Exec(`UPDATE actors SET name = ?, birth_date = ? WHERE id = ?`, actor.Name, actor.BirthDate, actor.ID)
+	if err != nil {
+		return Actor{}, err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+
+	if err != nil {
+		return Actor{}, err
+	}
+
+	if rowsAffected == 0 {
+		return Actor{}, err
+	}
+	return actor, nil
+}
+
+func (r *ActorRepo) ReplaceActorMovies(actorID int, movieIDs []int) error {
+	tx, err := r.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var exists int
+	err = tx.QueryRow(`SELECT 1 FROM actors Where id = ?`, actorID).Scan(&exists)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec("DELETE FROM movie_actors WHERE actor_id = ?", actorID)
+	if err != nil {
+		return err
+	}
+
+	for _, movieID := range movieIDs {
+		result, err := tx.Exec(`INSERT INTO movie_actors (movie_id, actor_id) SELECT id, ? FROM movies WHERE id = ?`, actorID, movieID)
+	
+		if err != nil {
+			return err
+		}
+
+		rowsAffected, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+
+		if rowsAffected == 0 {
+			return fmt.Errorf("movie %d: %w", movieID, ErrNotFound)
+		}
+	} 
+	return tx.Commit()	
+}
+
+
 
 

@@ -83,6 +83,33 @@ func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusCreated, actor)
 }
 
+func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request) {
+	id, err := parseActorId(r)
+	if err != nil {
+		http.Error(w, "invalid actor id", http.StatusBadRequest)
+		return
+
+	}
+
+	var input UpdateActorRequest
+
+	if err := decodeJSON(r, &input); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	actor, err := h.service.UpdateActorService(id, input)
+
+	if err != nil {
+		handleError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, actor)
+
+
+}
+
 func decodeJSON(r *http.Request, destination any) error {
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()

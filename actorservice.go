@@ -1,5 +1,10 @@
 package main
 
+import (
+	"errors"
+	"strings"
+)
+
 type ActorService struct {
 	repo *ActorRepo
 }
@@ -29,4 +34,46 @@ func (s *ActorService) CreateActorService(input CreateActorRequest) (Actor, erro
 	}
 
 	return s.repo.CreateActor(actor)
+}
+
+func (s *ActorService) UpdateActorService(id int, input UpdateActorRequest) (Actor, error) {
+	if input.ID != nil {
+		return Actor{}, errors.New("Id cannot be changed")
+	}
+
+	if input.Name == nil && input.BirthDate == nil && input.MovieIDs == nil {
+		return Actor{}, errors.New("empty update")
+	}
+
+	actor, err := s.repo.GetActorById(id)
+	if err != nil {
+		return Actor{}, err
+	}
+
+	if input.Name != nil {
+		name := strings.TrimSpace(*input.Name)
+		if name == "" {
+			return Actor{}, errors.New("name is empty")
+		}
+		actor.Name = name
+	}
+
+	if input.BirthDate != nil {
+		actor.BirthDate = *input.BirthDate
+	}
+
+	if input.Name != nil || input.BirthDate != nil {
+		actor, err = s.repo.UpdateActor(actor)
+		if err != nil {
+			return Actor{}, err
+		}
+	}
+
+	if input.MovieIDs != nil {
+		if err := s.repo.ReplaceActorMovies(id, *input.MovieIDs); err != nil {
+			return Actor{}, err
+		}
+	}
+
+	return actor, nil
 }
