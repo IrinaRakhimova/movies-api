@@ -77,3 +77,7 @@ func (s *ActorService) UpdateActorService(id int, input UpdateActorRequest) (Act
 
 	return actor, nil
 }
+
+func (s *ActorService) DeleteActorService(id int) error {
+	return s.repo.DeleteActor(id)
+}

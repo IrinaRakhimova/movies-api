@@ -88,7 +88,6 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		http.Error(w, "invalid actor id", http.StatusBadRequest)
 		return
-
 	}
 
 	var input UpdateActorRequest
@@ -106,8 +105,21 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	writeJSON(w, http.StatusOK, actor)
+}
 
+func (h *ActorHandler) DeleteActorHandler(w http.ResponseWriter, r *http.Request) {
+	id, err := parseActorId(r)
+	if err != nil {
+		http.Error(w, "invalid actor id", http.StatusBadRequest)
+		return
+	}
 
+	if err := h.service.DeleteActorService(id); err != nil {
+		handleError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func decodeJSON(r *http.Request, destination any) error {

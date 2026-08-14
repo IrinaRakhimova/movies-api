@@ -169,6 +169,38 @@ func (r *ActorRepo) ReplaceActorMovies(actorID int, movieIDs []int) error {
 	return tx.Commit()	
 }
 
+func (r *ActorRepo) CountMoviesForActor(actorID int) (int, error) {
+	var count int
+	err := r.DB.QueryRow(`SELECT COUNT(*) FROM movie_actors WHERE actor_id = ?`, actorID).Scan(&count)
 
+	return count, err
+}
+
+func (r *ActorRepo) DeleteActor(id int) error {
+	count, err := r.CountMoviesForActor(id)
+	if err != nil {
+			return err
+	}
+
+	if count > 0 {
+		return fmt.Errorf("error")
+	}
+
+	result, err := r.DB.Exec("DELETE FROM actors WHERE id = ?", id)
+	if err != nil {
+			return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("error")
+	}
+
+	return nil
+}
 
 
