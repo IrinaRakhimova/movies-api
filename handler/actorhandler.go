@@ -1,4 +1,4 @@
-package main
+package handler
 
 import (
 	"encoding/json"
@@ -6,22 +6,24 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"movies/repository"
+	"movies/service"
 )
 
 type ActorHandler struct {
-	service *ActorService
+	Service *service.ActorService
 }
 
 func (h *ActorHandler) GetAllActorsHandler(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("name")
 
-	var actors []Actor
+	var actors []repository.Actor
 	var err error
 
 	if name != "" {
-		actors, err = h.service.GetActorsByNameService(name)
+		actors, err = h.Service.GetActorsByNameService(name)
 	} else {
-		actors, err = h.service.GetAllActorsService()
+		actors, err = h.Service.GetAllActorsService()
 	}
 
 	if err != nil {
@@ -40,7 +42,7 @@ func (h *ActorHandler) GetActorByIdHandler (w http.ResponseWriter, r *http.Reque
 
 	}
 
-	actor, err := h.service.GetActorByIdService(id)
+	actor, err := h.Service.GetActorByIdService(id)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -57,7 +59,7 @@ func (h *ActorHandler) GetActorsByNameHandler (w http.ResponseWriter, r *http.Re
         return
 	}
 
-	actors, err := h.service.GetActorsByNameService(name)
+	actors, err := h.Service.GetActorsByNameService(name)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -67,14 +69,14 @@ func (h *ActorHandler) GetActorsByNameHandler (w http.ResponseWriter, r *http.Re
 }
 
 func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
-	var input CreateActorRequest
+	var input repository.CreateActorRequest
 
 	if err := decodeJSON(r, &input); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	actor, err := h.service.CreateActorService(input)
+	actor, err := h.Service.CreateActorService(input)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -91,14 +93,14 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 
 	}
 
-	var input UpdateActorRequest
+	var input repository.UpdateActorRequest
 
 	if err := decodeJSON(r, &input); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	actor, err := h.service.UpdateActorService(id, input)
+	actor, err := h.Service.UpdateActorService(id, input)
 
 	if err != nil {
 		handleError(w, err)

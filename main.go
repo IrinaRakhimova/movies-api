@@ -5,6 +5,10 @@ import (
 	"log"
 	"net/http"
 
+	"movies/repository"
+	"movies/handler"
+	"movies/service"
+
 	_ "github.com/glebarez/go-sqlite"
 )
 
@@ -26,12 +30,12 @@ func main() {
 		fmt.Println(err)
 		return
 	}
-	repo := &GenreRepo{DB: db}
-	genreHandler := &GenreHandler{gnrRepo: repo}
+	repo := &repository.GenreRepo{DB: db}
+	genreHandler := &handler.GenreHandler{GnrRepo: repo}
 
-	actorRepo := &ActorRepo{DB: db}
-	actorService := &ActorService{repo: actorRepo}
-	actorHandler := &ActorHandler{service: actorService}
+	actorRepo := &repository.ActorRepo{DB: db}
+	actorService := &service.ActorService{Repo: actorRepo}
+	actorHandler := &handler.ActorHandler{Service: actorService}
 
 	fmt.Println(sqliteVersion)
 

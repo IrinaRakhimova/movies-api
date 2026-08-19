@@ -1,4 +1,4 @@
-module sqlitetutorial.net/go
+module movies
 
 go 1.25.0
 
