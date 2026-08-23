@@ -3,33 +3,29 @@ package repository
 import (
 	"database/sql"
 	"errors"
+	"movies/model"
 )
-
-type Genre struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-}
 
 type GenreRepo struct {
 	DB *sql.DB
 }
 
-func (r *GenreRepo) GetGenreByID(id int) (Genre, error) {
-	var g Genre
+func (r *GenreRepo) GetGenreByID(id int) (model.Genre, error) {
+	var g model.Genre
 
 	row := r.DB.QueryRow("SELECT id, name FROM genres WHERE id = ?", id)
 	err := row.Scan(&g.ID, &g.Name)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Genre{}, ErrNotFound
+		return model.Genre{}, ErrNotFound
 	}
 	if err != nil {
-		return Genre{}, err
+		return model.Genre{}, err
 	}
 
 	return g, nil
 }
 
-func (r *GenreRepo) GetAllGenres(limit int, offset int) ([]Genre, error) {
+func (r *GenreRepo) GetAllGenres(limit int, offset int) ([]model.Genre, error) {
 	rows, err := r.DB.Query(
 		"SELECT id, name FROM genres ORDER by id LIMIT ? OFFSET ?",
 		limit,
@@ -40,9 +36,9 @@ func (r *GenreRepo) GetAllGenres(limit int, offset int) ([]Genre, error) {
 	}
 	defer rows.Close()
 
-	var genres []Genre
+	var genres []model.Genre
 	for rows.Next() {
-		var g Genre
+		var g model.Genre
 		if err := rows.Scan(&g.ID, &g.Name); err != nil {
 			return nil, err
 		}
@@ -56,14 +52,14 @@ func (r *GenreRepo) GetAllGenres(limit int, offset int) ([]Genre, error) {
 	return genres, nil
 }
 
-func (r *GenreRepo) CreateGenre(g Genre) (Genre, error) {
+func (r *GenreRepo) CreateGenre(g model.Genre) (model.Genre, error) {
 	result, err := r.DB.Exec("INSERT INTO genres (name)VALUES (?)", g.Name)
 	if err != nil {
-		return Genre{}, err
+		return model.Genre{}, err
 	}
 	id, err := result.LastInsertId()
 	if err != nil {
-		return Genre{}, err
+		return model.Genre{}, err
 	}
 
 	g.ID = int(id)
@@ -165,19 +161,19 @@ func (r *GenreRepo) ForceDelete(id int) error {
 	return tx.Commit()
 }
 
-func (r *GenreRepo) UpdateGenre(g Genre) (Genre, error) {
+func (r *GenreRepo) UpdateGenre(g model.Genre) (model.Genre, error) {
 	result, err := r.DB.Exec("UPDATE genres SET name = ? WHERE id = ?", g.Name, g.ID)
 	if err != nil {
-		return Genre{}, err
+		return model.Genre{}, err
 	}
 
 	rows, err := result.RowsAffected()
 	if err != nil {
-		return Genre{}, err
+		return model.Genre{}, err
 	}
 
 	if rows == 0 {
-		return Genre{}, ErrNotFound
+		return model.Genre{}, ErrNotFound
 	}
 
 	return g, nil

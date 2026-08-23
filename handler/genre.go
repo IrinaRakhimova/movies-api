@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"movies/repository"
+	"movies/model"
 )
 
 type GenreHandler struct {
@@ -12,7 +13,7 @@ type GenreHandler struct {
 }
 
 type Output struct {
-	Data  []repository.Genre `json:"data"`
+	Data  []model.Genre `json:"data"`
 	Page  int     `json:"page"`
 	Size  int     `json:"size"`
 	Total int     `json:"total"`
@@ -66,7 +67,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
-	var genre repository.Genre
+	var genre model.Genre
 
 	err := json.NewDecoder(r.Body).Decode(&genre)
 	if err != nil {
@@ -123,7 +124,7 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var genre repository.Genre
+	var genre model.Genre
 
 	err = json.NewDecoder(r.Body).Decode(&genre)
 	if err != nil {
