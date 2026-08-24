@@ -22,3 +22,46 @@ func parseForce(r *http.Request) (bool, error) {
 
 	return force, nil
 }
+
+func parsePagination(
+	r *http.Request,
+) (int, int, error) {
+	page := 0
+	size := 10
+
+	if value := r.URL.Query().Get("page"); value != "" {
+		parsedPage, err := strconv.Atoi(value)
+		if err != nil {
+			return 0, 0, fmt.Errorf(
+				"page must be an integer",
+			)
+		}
+
+		page = parsedPage
+	}
+
+	if value := r.URL.Query().Get("size"); value != "" {
+		parsedSize, err := strconv.Atoi(value)
+		if err != nil {
+			return 0, 0, fmt.Errorf(
+				"size must be an integer",
+			)
+		}
+
+		size = parsedSize
+	}
+
+	if page < 0 {
+		return 0, 0, fmt.Errorf(
+			"page cannot be negative",
+		)
+	}
+
+	if size < 1 || size > 100 {
+		return 0, 0, fmt.Errorf(
+			"size must be between 1 and 100",
+		)
+	}
+
+	return page, size, nil
+}

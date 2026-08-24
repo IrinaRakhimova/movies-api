@@ -2,7 +2,6 @@ package handler
 
 import (
 	"errors"
-	"movies/model"
 	"movies/service"
 	"net/http"
 	"strconv"
@@ -24,27 +23,43 @@ type updateActorRequest struct {
 	MovieIDs  *[]int  `json:"movieIds,omitempty"`
 }
 
-func (h *ActorHandler) GetAllActorsHandler(w http.ResponseWriter, r *http.Request) {
+func (h *ActorHandler) GetActorsHandler(w http.ResponseWriter, r *http.Request) {
+	page, size, err := parsePagination(r)
+	if err != nil {
+		http.Error(
+			w,
+			err.Error(),
+			http.StatusBadRequest,
+		)
+		return
+	}
+
 	name := r.URL.Query().Get("name")
 
-	var actors []model.Actor
-	var err error
+	var result service.ActorPage
 
 	if name != "" {
-		actors, err = h.Service.GetActorsByNameService(name)
+		result, err = h.Service.GetActorsByNameService(
+			name,
+			page,
+			size,
+		)
 	} else {
-		actors, err = h.Service.GetAllActorsService()
+		result, err = h.Service.GetAllActorsService(
+			page,
+			size,
+		)
 	}
 
 	if err != nil {
 		handleError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, actors)
 
+	writeJSON(w, http.StatusOK, result)
 }
 
-func (h *ActorHandler) GetActorByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *ActorHandler) GetActorByIDHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := parseActorID(r)
 	if err != nil {
 		http.Error(w, "invalid actor id", http.StatusBadRequest)
@@ -52,30 +67,13 @@ func (h *ActorHandler) GetActorByIdHandler(w http.ResponseWriter, r *http.Reques
 
 	}
 
-	actor, err := h.Service.GetActorByIdService(id)
+	actor, err := h.Service.GetActorByIDService(id)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
 	writeJSON(w, http.StatusOK, actor)
-}
-
-func (h *ActorHandler) GetActorsByNameHandler(w http.ResponseWriter, r *http.Request) {
-	name := r.URL.Query().Get("name")
-
-	if name == "" {
-		http.Error(w, "query parameter 'name' is required", http.StatusBadRequest)
-		return
-	}
-
-	actors, err := h.Service.GetActorsByNameService(name)
-	if err != nil {
-		handleError(w, err)
-		return
-	}
-
-	writeJSON(w, http.StatusOK, actors)
 }
 
 func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
