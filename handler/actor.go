@@ -128,6 +128,41 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, actor)
 }
 
+func (h *ActorHandler) DeleteActorHandler(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	id, err := parseActorID(r)
+	if err != nil {
+		http.Error(
+			w,
+			err.Error(),
+			http.StatusBadRequest,
+		)
+		return
+	}
+
+	force, err := parseForce(r)
+	if err != nil {
+		http.Error(
+			w,
+			err.Error(),
+			http.StatusBadRequest,
+		)
+		return
+	}
+
+	if err := h.Service.DeleteActorService(
+		id,
+		force,
+	); err != nil {
+		handleError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func parseActorID(r *http.Request) (int, error) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id < 1 {

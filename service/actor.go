@@ -120,3 +120,31 @@ func (s *ActorService) UpdateActorService(id int, input UpdateActorInput) (model
 		input.MovieIDs,
 	)
 }
+
+func (s *ActorService) DeleteActorService(
+	id int,
+	force bool,
+) error {
+	actor, err := s.Repo.GetActorById(id)
+	if err != nil {
+		return err
+	}
+
+	if force {
+		return s.Repo.ForceDeleteActor(id)
+	}
+
+	movieCount, err := s.Repo.CountActorMovies(id)
+	if err != nil {
+		return err
+	}
+
+	if movieCount > 0 {
+		return ActorHasMoviesError{
+			ActorName: actor.Name,
+			Count:     movieCount,
+		}
+	}
+
+	return s.Repo.DeleteActor(id)
+}

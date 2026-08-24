@@ -24,6 +24,13 @@ func handleError(w http.ResponseWriter, err error) {
 		return
 	}
 
+	var actorRelationshipErr service.ActorHasMoviesError
+
+	if errors.As(err, &actorRelationshipErr) {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
 	http.Error(
 		w,
 		"internal server error",

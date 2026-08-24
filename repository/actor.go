@@ -175,3 +175,95 @@ func (r *ActorRepo) UpdateActorWithMovies(
 
 	return actor, nil
 }
+
+func (r *ActorRepo) CountActorMovies(actorID int) (int, error) {
+	var count int
+	err := r.DB.QueryRow(
+		`SELECT COUNT(*)
+		FROM movie_actors
+		WHERE actor_id = ?`,
+		actorID,
+	).Scan(&count)
+
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (r *ActorRepo) DeleteActor(id int) error {
+	result, err := r.DB.Exec(
+		`DELETE FROM actors
+		 WHERE id = ?`,
+		id,
+	)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
+	return nil
+}
+
+func (r *ActorRepo) ForceDeleteActor(id int) error {
+	tx, err := r.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var exists int
+
+	err = tx.QueryRow(
+		`SELECT 1
+		 FROM actors
+		 WHERE id = ?`,
+		id,
+	).Scan(&exists)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(
+		`DELETE FROM movie_actors
+		 WHERE actor_id = ?`,
+		id,
+	)
+	if err != nil {
+		return err
+	}
+
+	result, err := tx.Exec(
+		`DELETE FROM actors
+		 WHERE id = ?`,
+		id,
+	)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
+	return tx.Commit()
+}
