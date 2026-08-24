@@ -2,8 +2,9 @@ package handler
 
 import (
 	"errors"
-	"net/http"
 	"movies/repository"
+	"movies/service"
+	"net/http"
 )
 
 func handleError(w http.ResponseWriter, err error) {
@@ -11,11 +12,22 @@ func handleError(w http.ResponseWriter, err error) {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
-	if errors.As(err, &repository.HasAssociatedMoviesError{}) {
+	if errors.Is(err, service.ErrInvalidInput) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+
+	var associatedErr repository.HasAssociatedMoviesError
+
+	if errors.As(err, &associatedErr) {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
 	}
+
+	http.Error(
+		w,
+		"internal server error",
+		http.StatusInternalServerError,
+	)
+
 }

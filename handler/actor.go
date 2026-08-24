@@ -1,23 +1,33 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
+	"movies/model"
+	"movies/service"
 	"net/http"
 	"strconv"
-	"movies/repository"
-	"movies/service"
 )
 
 type ActorHandler struct {
 	Service *service.ActorService
 }
 
+type createActorRequest struct {
+	Name      string `json:"name"`
+	BirthDate string `json:"birthDate"`
+}
+
+type updateActorRequest struct {
+	ID        *int    `json:"id,omitempty"`
+	Name      *string `json:"name,omitempty"`
+	BirthDate *string `json:"birthDate,omitempty"`
+	MovieIDs  *[]int  `json:"movieIds,omitempty"`
+}
+
 func (h *ActorHandler) GetAllActorsHandler(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("name")
 
-	var actors []repository.Actor
+	var actors []model.Actor
 	var err error
 
 	if name != "" {
@@ -27,15 +37,15 @@ func (h *ActorHandler) GetAllActorsHandler(w http.ResponseWriter, r *http.Reques
 	}
 
 	if err != nil {
-			handleError(w, err)
-			return
-		}
+		handleError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, actors)
-	
+
 }
 
-func (h *ActorHandler) GetActorByIdHandler (w http.ResponseWriter, r *http.Request){
-	id, err := parseActorId(r)
+func (h *ActorHandler) GetActorByIdHandler(w http.ResponseWriter, r *http.Request) {
+	id, err := parseActorID(r)
 	if err != nil {
 		http.Error(w, "invalid actor id", http.StatusBadRequest)
 		return
@@ -51,12 +61,12 @@ func (h *ActorHandler) GetActorByIdHandler (w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, actor)
 }
 
-func (h *ActorHandler) GetActorsByNameHandler (w http.ResponseWriter, r *http.Request) {
+func (h *ActorHandler) GetActorsByNameHandler(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("name")
 
 	if name == "" {
 		http.Error(w, "query parameter 'name' is required", http.StatusBadRequest)
-        return
+		return
 	}
 
 	actors, err := h.Service.GetActorsByNameService(name)
@@ -69,14 +79,17 @@ func (h *ActorHandler) GetActorsByNameHandler (w http.ResponseWriter, r *http.Re
 }
 
 func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
-	var input repository.CreateActorRequest
+	var request createActorRequest
 
-	if err := decodeJSON(r, &input); err != nil {
+	if err := decodeJSON(r, &request); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	actor, err := h.Service.CreateActorService(input)
+	actor, err := h.Service.CreateActorService(service.CreateActorInput{
+		Name:      request.Name,
+		BirthDate: request.BirthDate,
+	})
 	if err != nil {
 		handleError(w, err)
 		return
@@ -86,21 +99,26 @@ func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request
 }
 
 func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request) {
-	id, err := parseActorId(r)
+	id, err := parseActorID(r)
 	if err != nil {
 		http.Error(w, "invalid actor id", http.StatusBadRequest)
 		return
 
 	}
 
-	var input repository.UpdateActorRequest
+	var request updateActorRequest
 
-	if err := decodeJSON(r, &input); err != nil {
+	if err := decodeJSON(r, &request); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	actor, err := h.Service.UpdateActorService(id, input)
+	actor, err := h.Service.UpdateActorService(id, service.UpdateActorInput{
+		ID:        request.ID,
+		Name:      request.Name,
+		BirthDate: request.BirthDate,
+		MovieIDs:  request.MovieIDs,
+	})
 
 	if err != nil {
 		handleError(w, err)
@@ -108,32 +126,9 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	writeJSON(w, http.StatusOK, actor)
-
-
 }
 
-func decodeJSON(r *http.Request, destination any) error {
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	if err := decoder.Decode(destination); err != nil {
-		return errors.New("request body must contain valid JSON")
-	}
-
-	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return errors.New("request body must contain one JSON object")
-	}
-
-	return nil
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
-}
-
-func parseActorId(r *http.Request)(int, error) {
+func parseActorID(r *http.Request) (int, error) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id < 1 {
 		return 0, errors.New("invalid actor id")

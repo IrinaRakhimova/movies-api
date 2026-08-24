@@ -1,80 +1,122 @@
 package service
 
 import (
-	"errors"
-	"strings"
+	"fmt"
+	"movies/model"
 	"movies/repository"
+	"strings"
 )
+
+type CreateActorInput struct {
+	Name      string
+	BirthDate string
+}
+
+type UpdateActorInput struct {
+	ID        *int
+	Name      *string
+	BirthDate *string
+	MovieIDs  *[]int
+}
 
 type ActorService struct {
 	Repo *repository.ActorRepo
 }
 
-func (s *ActorService) GetAllActorsService() ([]repository.Actor, error) {
-	actors, err := s.Repo.GetAllActors()
-
-	if err != nil {
-		return nil, err
-	}
-
-	return actors, nil
+func (s *ActorService) GetAllActorsService() ([]model.Actor, error) {
+	return s.Repo.GetAllActors()
 }
 
-func (s *ActorService) GetActorByIdService(id int) (repository.Actor, error) {
+func (s *ActorService) GetActorByIdService(id int) (model.Actor, error) {
 	return s.Repo.GetActorById(id)
 }
 
-func (s *ActorService) GetActorsByNameService(name string) ([]repository.Actor, error) {
+func (s *ActorService) GetActorsByNameService(name string) ([]model.Actor, error) {
+	name = strings.TrimSpace(name)
+
+	if name == "" {
+		return nil, fmt.Errorf(
+			"%w: actor name cannot be blank",
+			ErrInvalidInput,
+		)
+	}
+
 	return s.Repo.GetActorsByName(name)
 }
 
-func (s *ActorService) CreateActorService(input repository.CreateActorRequest) (repository.Actor, error) {
-	actor := repository.Actor{
-		Name:      input.Name,
-		BirthDate: input.BirthDate,
+func (s *ActorService) CreateActorService(input CreateActorInput) (model.Actor, error) {
+	name := strings.TrimSpace(input.Name)
+
+	if name == "" {
+		return model.Actor{}, fmt.Errorf(
+			"%w: actor name cannot be blank",
+			ErrInvalidInput,
+		)
+	}
+
+	birthDate := strings.TrimSpace(input.BirthDate)
+
+	if err := validateBirthDate(birthDate); err != nil {
+		return model.Actor{}, err
+	}
+
+	actor := model.Actor{
+		Name:      name,
+		BirthDate: birthDate,
 	}
 
 	return s.Repo.CreateActor(actor)
 }
 
-func (s *ActorService) UpdateActorService(id int, input repository.UpdateActorRequest) (repository.Actor, error) {
+func (s *ActorService) UpdateActorService(id int, input UpdateActorInput) (model.Actor, error) {
 	if input.ID != nil {
-		return repository.Actor{}, errors.New("Id cannot be changed")
+		return model.Actor{}, fmt.Errorf(
+			"%w: actor id cannot be changed",
+			ErrInvalidInput,
+		)
 	}
 
 	if input.Name == nil && input.BirthDate == nil && input.MovieIDs == nil {
-		return repository.Actor{}, errors.New("empty update")
+		return model.Actor{}, fmt.Errorf(
+			"%w: update contains no fields",
+			ErrInvalidInput,
+		)
 	}
 
 	actor, err := s.Repo.GetActorById(id)
 	if err != nil {
-		return repository.Actor{}, err
+		return model.Actor{}, err
 	}
 
 	if input.Name != nil {
 		name := strings.TrimSpace(*input.Name)
 		if name == "" {
-			return repository.Actor{}, errors.New("name is empty")
+			return model.Actor{}, fmt.Errorf(
+				"%w: actor name cannot be blank",
+				ErrInvalidInput,
+			)
 		}
 		actor.Name = name
 	}
 
 	if input.BirthDate != nil {
-		actor.BirthDate = *input.BirthDate
-	}
+		birthDate := strings.TrimSpace(*input.BirthDate)
 
-	if input.Name != nil || input.BirthDate != nil {
-		actor, err = s.Repo.UpdateActor(actor)
-		if err != nil {
-			return repository.Actor{}, err
+		if err := validateBirthDate(birthDate); err != nil {
+			return model.Actor{}, err
 		}
+
+		actor.BirthDate = birthDate
 	}
 
 	if input.MovieIDs != nil {
-		if err := s.Repo.ReplaceActorMovies(id, *input.MovieIDs); err != nil {
-			return repository.Actor{}, err
+		if err := validateIDs(*input.MovieIDs); err != nil {
+			return model.Actor{}, err
 		}
 	}
 
-	return actor, nil
+	return s.Repo.UpdateActorWithMovies(
+		actor,
+		input.MovieIDs,
+	)
 }

@@ -5,8 +5,8 @@ import (
 	"log"
 	"net/http"
 
-	"movies/repository"
 	"movies/handler"
+	"movies/repository"
 	"movies/service"
 
 	_ "github.com/glebarez/go-sqlite"
