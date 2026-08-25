@@ -1,17 +1,19 @@
-package main
+package handler
 
 import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"movies/repository"
+	"movies/model"
 )
 
 type GenreHandler struct {
-	gnrRepo *GenreRepo
+	GnrRepo *repository.GenreRepo
 }
 
 type Output struct {
-	Data  []Genre `json:"data"`
+	Data  []model.Genre `json:"data"`
 	Page  int     `json:"page"`
 	Size  int     `json:"size"`
 	Total int     `json:"total"`
@@ -43,7 +45,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 	page, limit, offset := pagination(r)
 
-	genres, err := h.gnrRepo.GetAllGenres(limit, offset)
+	genres, err := h.GnrRepo.GetAllGenres(limit, offset)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -52,7 +54,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	output.Data = genres
 	output.Page = page
 	output.Size = limit
-	output.Total, err = h.gnrRepo.CountGenres()
+	output.Total, err = h.GnrRepo.CountGenres()
 	if err != nil {
 		handleError(w, err)
 		return
@@ -65,7 +67,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
-	var genre Genre
+	var genre model.Genre
 
 	err := json.NewDecoder(r.Body).Decode(&genre)
 	if err != nil {
@@ -78,7 +80,7 @@ func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	genre, err = h.gnrRepo.CreateGenre(genre)
+	genre, err = h.GnrRepo.CreateGenre(genre)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -100,7 +102,7 @@ func (h *GenreHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	genre, err := h.gnrRepo.GetGenreByID(id)
+	genre, err := h.GnrRepo.GetGenreByID(id)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -122,7 +124,7 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var genre Genre
+	var genre model.Genre
 
 	err = json.NewDecoder(r.Body).Decode(&genre)
 	if err != nil {
@@ -137,7 +139,7 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	genre.ID = id
 
-	genre, err = h.gnrRepo.UpdateGenre(genre)
+	genre, err = h.GnrRepo.UpdateGenre(genre)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -159,14 +161,14 @@ func (h *GenreHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if r.URL.Query().Get("force") == "true" {
 
-		err := h.gnrRepo.ForceDelete(id)
+		err := h.GnrRepo.ForceDelete(id)
 
 		if err != nil {
 			handleError(w, err)
 			return
 		}
 	} else {
-		err := h.gnrRepo.DeleteGenre(id)
+		err := h.GnrRepo.DeleteGenre(id)
 		if err != nil {
 			handleError(w, err)
 			return

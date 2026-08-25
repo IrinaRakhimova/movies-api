@@ -1,0 +1,23 @@
+package repository
+
+import (
+	"errors"
+	"fmt"
+)
+
+type HasAssociatedMoviesError struct {
+	GenreName string
+	Count     int
+}
+
+var (
+	ErrNotFound = errors.New("resource not found")
+)
+
+func (err HasAssociatedMoviesError) Error() string {
+	return fmt.Sprintf(
+		"Cannot delete genre %s because it has %d associated movies.",
+		err.GenreName,
+		err.Count,
+	)
+}

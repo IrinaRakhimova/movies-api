@@ -5,6 +5,10 @@ import (
 	"log"
 	"net/http"
 
+	"movies/handler"
+	"movies/repository"
+	"movies/service"
+
 	_ "github.com/glebarez/go-sqlite"
 )
 
@@ -26,8 +30,12 @@ func main() {
 		fmt.Println(err)
 		return
 	}
-	repo := &GenreRepo{DB: db}
-	genreHandler := &GenreHandler{gnrRepo: repo}
+	repo := &repository.GenreRepo{DB: db}
+	genreHandler := &handler.GenreHandler{GnrRepo: repo}
+
+	actorRepo := &repository.ActorRepo{DB: db}
+	actorService := &service.ActorService{Repo: actorRepo}
+	actorHandler := &handler.ActorHandler{Service: actorService}
 
 	fmt.Println(sqliteVersion)
 
@@ -39,7 +47,10 @@ func main() {
 	mux.HandleFunc("PATCH /api/genres/{id}", genreHandler.Update)
 	mux.HandleFunc("DELETE /api/genres/{id}", genreHandler.Delete)
 
-
+	mux.HandleFunc("GET /api/actors", actorHandler.GetAllActorsHandler)
+	mux.HandleFunc("POST /api/actors", actorHandler.CreateActorHandler)
+	mux.HandleFunc("GET /api/actors/{id}", actorHandler.GetActorByIdHandler)
+	mux.HandleFunc("PATCH /api/actors/{id}", actorHandler.UpdateActorHandler)
 
 	fmt.Println("Server is running at http://localhost:8080")
 	if err := http.ListenAndServe(":8080", mux); err != nil {
