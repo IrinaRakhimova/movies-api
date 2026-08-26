@@ -37,6 +37,10 @@ func main() {
 	actorService := &service.ActorService{Repo: actorRepo}
 	actorHandler := &handler.ActorHandler{Service: actorService}
 
+	movieRepo := &repository.MovieRepo{DB: db}
+	movieService := &service.MovieService{Repo: movieRepo}
+	movieHandler := &handler.MovieHandler{Service: movieService}
+
 	fmt.Println(sqliteVersion)
 
 	mux := http.NewServeMux()
@@ -47,10 +51,19 @@ func main() {
 	mux.HandleFunc("PATCH /api/genres/{id}", genreHandler.Update)
 	mux.HandleFunc("DELETE /api/genres/{id}", genreHandler.Delete)
 
-	mux.HandleFunc("GET /api/actors", actorHandler.GetAllActorsHandler)
+	mux.HandleFunc("GET /api/actors", actorHandler.GetActorsHandler)
 	mux.HandleFunc("POST /api/actors", actorHandler.CreateActorHandler)
-	mux.HandleFunc("GET /api/actors/{id}", actorHandler.GetActorByIdHandler)
+	mux.HandleFunc("GET /api/actors/{id}", actorHandler.GetActorByIDHandler)
 	mux.HandleFunc("PATCH /api/actors/{id}", actorHandler.UpdateActorHandler)
+	mux.HandleFunc("DELETE /api/actors/{id}", actorHandler.DeleteActorHandler)
+
+	mux.HandleFunc("GET /api/movies", movieHandler.ListMoviesHandler)
+	mux.HandleFunc("POST /api/movies", movieHandler.CreateMovieHandler)
+	mux.HandleFunc("GET /api/movies/search", movieHandler.SearchMoviesHandler)
+	mux.HandleFunc("GET /api/movies/{id}", movieHandler.GetMovieByIdHandler)
+	mux.HandleFunc("PATCH /api/movies/{id}", movieHandler.UpdateMovieHandler)
+	mux.HandleFunc("DELETE /api/movies/{id}", movieHandler.DeleteMovieHandler)
+	mux.HandleFunc("GET /api/movies/{id}/actors", movieHandler.GetMovieActorsHandler)
 
 	fmt.Println("Server is running at http://localhost:8080")
 	if err := http.ListenAndServe(":8080", mux); err != nil {
