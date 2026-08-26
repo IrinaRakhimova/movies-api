@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -32,7 +31,7 @@ func (h *MovieHandler) ListMoviesHandler(w http.ResponseWriter, r *http.Request)
 
 func (h *MovieHandler) CreateMovieHandler(w http.ResponseWriter, r *http.Request) {
 	var m model.Movie
-	if err := json.NewDecoder(r.Body).Decode(&m); err != nil {
+	if err := decodeJSON(r, &m); err != nil {
 		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -56,11 +55,8 @@ func (h *MovieHandler) GetMovieByIdHandler(w http.ResponseWriter, r *http.Reques
 	}
 
 	movie, err := h.Service.GetMovie(r.Context(), id)
-	if errors.Is(err, service.ErrMovieNotFound) {
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	} else if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if err != nil {
+		handleError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, movie)
@@ -74,17 +70,14 @@ func (h *MovieHandler) UpdateMovieHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	var input model.UpdateMovieInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := decodeJSON(r, &input); err != nil {
 		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
 		return
 	}
 
 	updated, err := h.Service.UpdateMovie(r.Context(), id, &input)
-	if errors.Is(err, service.ErrMovieNotFound) {
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	} else if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if err != nil {
+		handleError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
@@ -98,11 +91,7 @@ func (h *MovieHandler) DeleteMovieHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	if err := h.Service.DeleteMovie(r.Context(), id); err != nil {
-		if errors.Is(err, service.ErrMovieNotFound) {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		handleError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -126,11 +115,8 @@ func (h *MovieHandler) GetMovieActorsHandler(w http.ResponseWriter, r *http.Requ
 	}
 
 	actors, err := h.Service.GetActorsByMovieID(r.Context(), id)
-	if errors.Is(err, service.ErrMovieNotFound) {
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	} else if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if err != nil {
+		handleError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, actors)

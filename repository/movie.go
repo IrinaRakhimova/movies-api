@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -56,6 +57,9 @@ func (r *MovieRepo) GetByID(ctx context.Context, id int64) (*model.MovieResponse
 	var resp model.MovieResponse
 	err := r.DB.QueryRowContext(ctx, "SELECT id, title, release_year, duration FROM movies WHERE id = ?", id).
 		Scan(&resp.ID, &resp.Title, &resp.ReleaseYear, &resp.Duration)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -2,16 +2,10 @@ package service
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"math"
 
 	"movies/model"
 	"movies/repository"
-)
-
-var (
-	ErrMovieNotFound = errors.New("movie not found")
 )
 
 type MovieService struct {
@@ -34,11 +28,7 @@ func (s *MovieService) CreateMovie(ctx context.Context, m *model.Movie) (*model.
 }
 
 func (s *MovieService) GetMovie(ctx context.Context, id int64) (*model.MovieResponse, error) {
-	movie, err := s.Repo.GetByID(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrMovieNotFound
-	}
-	return movie, err
+	return s.Repo.GetByID(ctx, id)
 }
 
 func (s *MovieService) ListMovies(ctx context.Context, genreID, actorID, year int64, searchTitle string, page, size int) (*model.PaginatedMoviesResponse, error) {
