@@ -2,21 +2,21 @@ package handler
 
 import (
 	"encoding/json"
+	"movies/model"
+	"movies/service"
 	"net/http"
 	"strconv"
-	"movies/repository"
-	"movies/model"
 )
 
 type GenreHandler struct {
-	GnrRepo *repository.GenreRepo
+	Service *service.GenreService
 }
 
 type Output struct {
 	Data  []model.Genre `json:"data"`
-	Page  int     `json:"page"`
-	Size  int     `json:"size"`
-	Total int     `json:"total"`
+	Page  int           `json:"page"`
+	Size  int           `json:"size"`
+	Total int           `json:"total"`
 }
 
 func pagination(r *http.Request) (int, int, int) {
@@ -45,7 +45,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 	page, limit, offset := pagination(r)
 
-	genres, err := h.GnrRepo.GetAllGenres(limit, offset)
+	genres, total, err := h.Service.GetAllGenres(limit, offset)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -54,11 +54,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	output.Data = genres
 	output.Page = page
 	output.Size = limit
-	output.Total, err = h.GnrRepo.CountGenres()
-	if err != nil {
-		handleError(w, err)
-		return
-	}
+	output.Total = total
 	json.NewEncoder(w).Encode(output)
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -75,12 +71,7 @@ func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if genre.Name == "" {
-		http.Error(w, "genre name cannot be blank", http.StatusBadRequest)
-		return
-	}
-
-	genre, err = h.GnrRepo.CreateGenre(genre)
+	genre, err = h.Service.CreateGenre(genre)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -102,7 +93,7 @@ func (h *GenreHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	genre, err := h.GnrRepo.GetGenreByID(id)
+	genre, err := h.Service.GetGenreByID(id)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -132,14 +123,9 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if genre.Name == "" {
-		http.Error(w, "genre name cannot be blank", http.StatusBadRequest)
-		return
-	}
-
 	genre.ID = id
 
-	genre, err = h.GnrRepo.UpdateGenre(genre)
+	genre, err = h.Service.UpdateGenre(genre)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -159,20 +145,11 @@ func (h *GenreHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if r.URL.Query().Get("force") == "true" {
+	force := r.URL.Query().Get("force") == "true"
 
-		err := h.GnrRepo.ForceDelete(id)
-
-		if err != nil {
-			handleError(w, err)
-			return
-		}
-	} else {
-		err := h.GnrRepo.DeleteGenre(id)
-		if err != nil {
-			handleError(w, err)
-			return
-		}
+	if err := h.Service.DeleteGenre(id, force); err != nil {
+		handleError(w, err)
+		return
 	}
 
 	w.WriteHeader(http.StatusNoContent)
