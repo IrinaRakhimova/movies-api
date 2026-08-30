@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"movies/model"
 	"movies/service"
 	"net/http"
 	"strconv"
@@ -9,18 +10,6 @@ import (
 
 type ActorHandler struct {
 	Service *service.ActorService
-}
-
-type createActorRequest struct {
-	Name      string `json:"name"`
-	BirthDate string `json:"birthDate"`
-}
-
-type updateActorRequest struct {
-	ID        *int    `json:"id,omitempty"`
-	Name      *string `json:"name,omitempty"`
-	BirthDate *string `json:"birthDate,omitempty"`
-	MovieIDs  *[]int  `json:"movieIds,omitempty"`
 }
 
 func (h *ActorHandler) GetActorsHandler(w http.ResponseWriter, r *http.Request) {
@@ -36,7 +25,7 @@ func (h *ActorHandler) GetActorsHandler(w http.ResponseWriter, r *http.Request) 
 
 	name := r.URL.Query().Get("name")
 
-	var result service.ActorPage
+	var result model.ActorPage
 
 	if name != "" {
 		result, err = h.Service.GetActorsByNameService(
@@ -77,17 +66,14 @@ func (h *ActorHandler) GetActorByIDHandler(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
-	var request createActorRequest
+	var request model.CreateActorInput
 
 	if err := decodeJSON(r, &request); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	actor, err := h.Service.CreateActorService(service.CreateActorInput{
-		Name:      request.Name,
-		BirthDate: request.BirthDate,
-	})
+	actor, err := h.Service.CreateActorService(request)
 	if err != nil {
 		handleError(w, err)
 		return
@@ -104,19 +90,14 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 
 	}
 
-	var request updateActorRequest
+	var request model.UpdateActorInput
 
 	if err := decodeJSON(r, &request); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	actor, err := h.Service.UpdateActorService(id, service.UpdateActorInput{
-		ID:        request.ID,
-		Name:      request.Name,
-		BirthDate: request.BirthDate,
-		MovieIDs:  request.MovieIDs,
-	})
+	actor, err := h.Service.UpdateActorService(id, request)
 
 	if err != nil {
 		handleError(w, err)
