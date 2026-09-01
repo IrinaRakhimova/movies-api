@@ -10,7 +10,7 @@ import (
 	"movies/repository"
 	"movies/service"
 
-	_ "github.com/glebarez/go-sqlite"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func main() {
