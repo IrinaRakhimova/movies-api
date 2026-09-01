@@ -18,6 +18,30 @@ func NewMovieRepo(db *sql.DB) *MovieRepo {
 	return &MovieRepo{DB: db}
 }
 
+func (r *MovieRepo) GenreExists(ctx context.Context, id int) (bool, error) {
+	var exists int
+	err := r.DB.QueryRowContext(ctx, "SELECT 1 FROM genres WHERE id = ?", id).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (r *MovieRepo) ActorExists(ctx context.Context, id int) (bool, error) {
+	var exists int
+	err := r.DB.QueryRowContext(ctx, "SELECT 1 FROM actors WHERE id = ?", id).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func (r *MovieRepo) Create(ctx context.Context, m *model.Movie) (int64, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {

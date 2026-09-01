@@ -14,12 +14,29 @@ type MovieHandler struct {
 }
 
 func (h *MovieHandler) ListMoviesHandler(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	genreID, _ := strconv.ParseInt(q.Get("genre"), 10, 64)
-	actorID, _ := strconv.ParseInt(q.Get("actor"), 10, 64)
-	year, _ := strconv.ParseInt(q.Get("year"), 10, 64)
-	page, _ := strconv.Atoi(q.Get("page"))
-	size, _ := strconv.Atoi(q.Get("size"))
+	genreID, err := parseOptionalPositiveInt64(r, "genre")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	actorID, err := parseOptionalPositiveInt64(r, "actor")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	year, err := parseOptionalPositiveInt64(r, "year")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	page, size, err := parsePagination(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
 	res, err := h.Service.ListMovies(r.Context(), genreID, actorID, year, "", page, size)
 	if err != nil {
