@@ -25,3 +25,16 @@ func InitDB(path string) (*sql.DB, error) {
 
 	return db, nil
 }
+
+func SeedDB(db *sql.DB) error {
+	seed, err := os.ReadFile("seed.sql")
+	if err != nil {
+		return fmt.Errorf("reading seed data: %w", err)
+	}
+
+	if _, err := db.Exec(string(seed)); err != nil {
+		return fmt.Errorf("applying seed data: %w", err)
+	}
+
+	return nil
+}

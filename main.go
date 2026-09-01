@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"movies/handler"
 	"movies/repository"
@@ -22,6 +23,14 @@ func main() {
 
 	defer db.Close()
 	fmt.Println("Connected to the SQLite database successfully.")
+
+	if len(os.Args) > 1 && os.Args[1] == "--seed" {
+		if err := SeedDB(db); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("Sample data added successfully.")
+		return
+	}
 
 	// Get the version of SQLite
 	var sqliteVersion string
