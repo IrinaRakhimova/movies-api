@@ -15,11 +15,7 @@ type ActorHandler struct {
 func (h *ActorHandler) GetActorsHandler(w http.ResponseWriter, r *http.Request) {
 	page, size, err := parsePagination(r)
 	if err != nil {
-		http.Error(
-			w,
-			err.Error(),
-			http.StatusBadRequest,
-		)
+		handleBadRequest(w, err)
 		return
 	}
 
@@ -51,7 +47,7 @@ func (h *ActorHandler) GetActorsHandler(w http.ResponseWriter, r *http.Request) 
 func (h *ActorHandler) GetActorByIDHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := parseActorID(r)
 	if err != nil {
-		http.Error(w, "invalid actor id", http.StatusBadRequest)
+		handleInvalidID(w, "actor")
 		return
 
 	}
@@ -69,7 +65,7 @@ func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request
 	var request model.CreateActorInput
 
 	if err := decodeJSON(r, &request); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		handleBadRequest(w, err)
 		return
 	}
 
@@ -85,7 +81,7 @@ func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request
 func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := parseActorID(r)
 	if err != nil {
-		http.Error(w, "invalid actor id", http.StatusBadRequest)
+		handleInvalidID(w, "actor")
 		return
 
 	}
@@ -93,7 +89,7 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 	var request model.UpdateActorInput
 
 	if err := decodeJSON(r, &request); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		handleBadRequest(w, err)
 		return
 	}
 
@@ -113,21 +109,13 @@ func (h *ActorHandler) DeleteActorHandler(
 ) {
 	id, err := parseActorID(r)
 	if err != nil {
-		http.Error(
-			w,
-			err.Error(),
-			http.StatusBadRequest,
-		)
+		handleBadRequest(w, err)
 		return
 	}
 
 	force, err := parseForce(r)
 	if err != nil {
-		http.Error(
-			w,
-			err.Error(),
-			http.StatusBadRequest,
-		)
+		handleBadRequest(w, err)
 		return
 	}
 

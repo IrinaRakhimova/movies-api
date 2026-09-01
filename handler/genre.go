@@ -59,7 +59,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 	page, limit, offset, err := pagination(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		handleBadRequest(w, err)
 		return
 	}
 
@@ -89,12 +89,12 @@ func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	err := decodeJSON(r, &genre)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		handleBadRequest(w, err)
 		return
 	}
 
 	if genre.Name == "" {
-		http.Error(w, "genre name cannot be blank", http.StatusBadRequest)
+		handleBadRequest(w, fmt.Errorf("genre name cannot be blank"))
 		return
 	}
 
@@ -115,8 +115,8 @@ func (h *GenreHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 
 	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		http.Error(w, "invalid id number", http.StatusBadRequest)
+	if err != nil || id < 1 {
+		handleInvalidID(w, "genre")
 		return
 	}
 
@@ -137,8 +137,8 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 
 	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		http.Error(w, "invalid id number", http.StatusBadRequest)
+	if err != nil || id < 1 {
+		handleInvalidID(w, "genre")
 		return
 	}
 
@@ -146,12 +146,12 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	err = decodeJSON(r, &genre)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		handleBadRequest(w, err)
 		return
 	}
 
 	if genre.Name == "" {
-		http.Error(w, "genre name cannot be blank", http.StatusBadRequest)
+		handleBadRequest(w, fmt.Errorf("genre name cannot be blank"))
 		return
 	}
 
@@ -172,12 +172,18 @@ func (h *GenreHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 
 	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		http.Error(w, "invalid id number", http.StatusBadRequest)
+	if err != nil || id < 1 {
+		handleInvalidID(w, "genre")
 		return
 	}
 
-	if r.URL.Query().Get("force") == "true" {
+	force, err := parseForce(r)
+	if err != nil {
+		handleBadRequest(w, err)
+		return
+	}
+
+	if force {
 
 		err := h.GnrRepo.ForceDelete(id)
 

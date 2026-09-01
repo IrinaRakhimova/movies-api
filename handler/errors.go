@@ -2,39 +2,41 @@ package handler
 
 import (
 	"errors"
-	"movies/repository"
-	"movies/service"
+	"movies/apperror"
 	"net/http"
 )
 
+const (
+	internalServerMessage = "internal server error"
+)
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	http.Error(w, message, status)
+}
+
+func handleBadRequest(w http.ResponseWriter, err error) {
+	writeError(w, http.StatusBadRequest, err.Error())
+}
+
+func handleInvalidID(w http.ResponseWriter, resource string) {
+	writeError(w, http.StatusBadRequest, "invalid "+resource+" id")
+}
+
 func handleError(w http.ResponseWriter, err error) {
-	if errors.Is(err, repository.ErrNotFound) {
-		http.Error(w, err.Error(), http.StatusNotFound)
+	if errors.Is(err, apperror.ErrNotFound) {
+		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}
-	if errors.Is(err, service.ErrInvalidInput) {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	var associatedErr repository.HasAssociatedMoviesError
-
-	if errors.As(err, &associatedErr) {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	if errors.Is(err, apperror.ErrInvalidInput) {
+		handleBadRequest(w, err)
 		return
 	}
 
-	var actorRelationshipErr service.ActorHasMoviesError
-
-	if errors.As(err, &actorRelationshipErr) {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	var associationErr apperror.AssociationError
+	if errors.As(err, &associationErr) {
+		handleBadRequest(w, err)
 		return
 	}
 
-	http.Error(
-		w,
-		"internal server error",
-		http.StatusInternalServerError,
-	)
-
+	writeError(w, http.StatusInternalServerError, internalServerMessage)
 }

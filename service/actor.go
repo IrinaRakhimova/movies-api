@@ -206,8 +206,10 @@ func (s *ActorService) DeleteActorService(
 
 	if movieCount > 0 {
 		return ActorHasMoviesError{
-			ActorName: actor.Name,
-			Count:     movieCount,
+			Resource:        "actor",
+			ResourceName:    actor.Name,
+			RelatedResource: "movie",
+			Count:           movieCount,
 		}
 	}
 

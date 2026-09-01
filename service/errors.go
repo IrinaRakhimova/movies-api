@@ -1,21 +1,7 @@
 package service
 
-import (
-	"errors"
-	"fmt"
-)
+import "movies/apperror"
 
-var ErrInvalidInput = errors.New("invalid input")
+var ErrInvalidInput = apperror.ErrInvalidInput
 
-type ActorHasMoviesError struct {
-	ActorName string
-	Count     int
-}
-
-func (e ActorHasMoviesError) Error() string {
-	return fmt.Sprintf(
-		"cannot delete actor %q because they are associated with %d movies",
-		e.ActorName,
-		e.Count,
-	)
-}
+type ActorHasMoviesError = apperror.AssociationError
