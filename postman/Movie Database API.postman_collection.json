@@ -508,6 +508,38 @@
         }
     },
     "response": []
+},
+{
+    "name": "Genres - Force delete",
+    "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "http://localhost:8080/api/genres/1?force=true"
+    },
+    "response": []
+},
+{
+    "name": "Actors - Update movie relationships",
+    "request": {
+        "method": "PATCH",
+        "header": [
+            {
+                "key": "Content-Type",
+                "value": "application/json"
+            }
+        ],
+        "body": {
+            "mode": "raw",
+            "raw": "{\n  \"movieIds\": [1, 2]\n}",
+            "options": {
+                "raw": {
+                    "language": "json"
+                }
+            }
+        },
+        "url": "http://localhost:8080/api/actors/1"
+    },
+    "response": []
 }
   ]
 }
