@@ -87,9 +87,9 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var genre model.Genre
 
-	err := json.NewDecoder(r.Body).Decode(&genre)
+	err := decodeJSON(r, &genre)
 	if err != nil {
-		handleError(w, err)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -144,9 +144,9 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	var genre model.Genre
 
-	err = json.NewDecoder(r.Body).Decode(&genre)
+	err = decodeJSON(r, &genre)
 	if err != nil {
-		handleError(w, err)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
