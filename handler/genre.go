@@ -2,21 +2,21 @@ package handler
 
 import (
 	"encoding/json"
+	"movies/model"
+	"movies/service"
 	"net/http"
 	"strconv"
-	"movies/repository"
-	"movies/model"
 )
 
 type GenreHandler struct {
-	GnrRepo *repository.GenreRepo
+	GnrRepo *service.GenreService
 }
 
 type Output struct {
 	Data  []model.Genre `json:"data"`
-	Page  int     `json:"page"`
-	Size  int     `json:"size"`
-	Total int     `json:"total"`
+	Page  int           `json:"page"`
+	Size  int           `json:"size"`
+	Total int           `json:"total"`
 }
 
 func pagination(r *http.Request) (int, int, int) {
