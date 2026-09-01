@@ -12,7 +12,7 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:8080/api/genres?page=1&limit=5",
+          "raw": "http://localhost:8080/api/genres?page=1&size=5",
           "protocol": "http",
           "host": [
             "localhost"
@@ -28,7 +28,7 @@
               "value": "1"
             },
             {
-              "key": "limit",
+              "key": "size",
               "value": "5"
             }
           ]
@@ -145,6 +145,369 @@
         }
       },
       "response": []
-    }
+    },
+    {
+      "name": "Movies - Get all with pagination",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies?page=0&size=10"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Get by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies/1"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Create with genres and actors",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Movie\",\n  \"releaseYear\": 2024,\n  \"duration\": 120,\n  \"genreIds\": [1, 2],\n  \"actorIds\": [1, 2]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8080/api/movies"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Update details and relationships",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Updated Postman Movie\",\n  \"actorIds\": [2, 3],\n  \"genreIds\": [2, 3]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8080/api/movies/1"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "http://localhost:8080/api/movies/1"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Filter by genre",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies?genre=1"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Filter by release year",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies?year=1999"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Filter by actor",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies?actor=1"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Get actors in movie",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies/1/actors"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Search title case-insensitively",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies/search?title=MaTrIx"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Not found error",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies/999999"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Invalid empty title",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"\",\n  \"releaseYear\": 2024,\n  \"duration\": 120,\n  \"genreIds\": [1],\n  \"actorIds\": [1]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8080/api/movies"
+      },
+      "response": []
+    },
+    {
+      "name": "Movies - Invalid pagination",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/movies?page=-1&size=99999"
+      },
+      "response": []
+    },
+{
+    "name": "Get one",
+    "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+            "raw": "http://localhost:8080/api/actors/2",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors",
+                "2"
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Create valid",
+    "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+            "mode": "raw",
+            "raw": "{\n  \"name\": \"Tom Hanks\",\n  \"birthDate\": \"1956-07-09\"\n}\n",
+            "options": {
+                "raw": {
+                    "language": "text"
+                }
+            }
+        },
+        "url": {
+            "raw": "http://localhost:8080/api/actors",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors"
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Get all",
+    "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+            "raw": "http://localhost:8080/api/actors",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors"
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Search by lowercase name",
+    "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+            "raw": "http://localhost:8080/api/actors?name=tom",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors"
+            ],
+            "query": [
+                {
+                    "key": "name",
+                    "value": "tom",
+                    "type": "text",
+                    "id": 0
+                }
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Search by uppercase name",
+    "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+            "raw": "http://localhost:8080/api/actors?name=TOM",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors"
+            ],
+            "query": [
+                {
+                    "key": "name",
+                    "value": "TOM"
+                }
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Update",
+    "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+            "mode": "raw",
+            "raw": "{\n  \"name\": \"Thomas Hanks\"\n}\n",
+            "options": {
+                "raw": {
+                    "language": "text"
+                }
+            }
+        },
+        "url": {
+            "raw": "http://localhost:8080/api/actors/1",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors",
+                "1"
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Delete protected",
+    "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+            "raw": "http://localhost:8080/api/actors/1",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors",
+                "1"
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Force delete",
+    "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+            "raw": "http://localhost:8080/api/actors/1?force=true",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors",
+                "1"
+            ],
+            "query": [
+                {
+                    "key": "force",
+                    "value": "true"
+                }
+            ]
+        }
+    },
+    "response": []
+},
+{
+    "name": "Create invalid date",
+    "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+            "mode": "raw",
+            "raw": "{\n  \"name\": \"Tom Hanks\",\n  \"birthDate\": \"1956-30-30\"\n}\n",
+            "options": {
+                "raw": {
+                    "language": "text"
+                }
+            }
+        },
+        "url": {
+            "raw": "http://localhost:8080/api/actors",
+            "protocol": "http",
+            "host": [
+                "localhost"
+            ],
+            "port": "8080",
+            "path": [
+                "api",
+                "actors"
+            ]
+        }
+    },
+    "response": []
+}
   ]
 }
