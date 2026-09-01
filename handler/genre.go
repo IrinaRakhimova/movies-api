@@ -77,11 +77,7 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 		handleError(w, err)
 		return
 	}
-	json.NewEncoder(w).Encode(output)
-
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-
+	writeJSON(w, http.StatusOK, output)
 }
 
 func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {

@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"movies/model"
 	"movies/service"
@@ -111,7 +113,12 @@ func (h *MovieHandler) DeleteMovieHandler(w http.ResponseWriter, r *http.Request
 }
 
 func (h *MovieHandler) SearchMoviesHandler(w http.ResponseWriter, r *http.Request) {
-	title := r.URL.Query().Get("title")
+	title := strings.TrimSpace(r.URL.Query().Get("title"))
+	if title == "" {
+		handleBadRequest(w, errors.New("title cannot be blank"))
+		return
+	}
+
 	res, err := h.Service.ListMovies(r.Context(), 0, 0, 0, title, 0, 50)
 	if err != nil {
 		handleError(w, err)
