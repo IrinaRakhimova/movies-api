@@ -50,6 +50,8 @@ func main() {
 	movieRepo := &repository.MovieRepo{DB: db}
 	movieService := &service.MovieService{Repo: movieRepo}
 	movieHandler := &handler.MovieHandler{Service: movieService}
+	genreService.MovieService = movieService
+	actorService.MovieService = movieService
 
 	fmt.Println(sqliteVersion)
 

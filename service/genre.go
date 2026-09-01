@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 
 	"movies/model"
@@ -8,7 +9,8 @@ import (
 )
 
 type GenreService struct {
-	Repo *repository.GenreRepo
+	Repo         *repository.GenreRepo
+	MovieService *MovieService
 }
 
 func (s *GenreService) GetAllGenres(limit, offset int) ([]model.Genre, error) {
@@ -23,6 +25,18 @@ func (s *GenreService) GetAllGenres(limit, offset int) ([]model.Genre, error) {
 
 func (s *GenreService) GetGenreByID(id int) (model.Genre, error) {
 	return s.Repo.GetGenreByID(id)
+}
+
+func (s *GenreService) GetMoviesByGenreID(
+	ctx context.Context,
+	genreID int,
+	page int,
+	size int,
+) (*model.PaginatedMoviesResponse, error) {
+	if _, err := s.Repo.GetGenreByID(genreID); err != nil {
+		return nil, err
+	}
+	return s.MovieService.ListMovies(ctx, int64(genreID), 0, 0, "", page, size)
 }
 
 func (s *GenreService) CreateGenre(genre model.Genre) (model.Genre, error) {

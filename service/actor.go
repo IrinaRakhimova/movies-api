@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"movies/model"
 	"movies/repository"
@@ -8,7 +9,8 @@ import (
 )
 
 type ActorService struct {
-	Repo *repository.ActorRepo
+	Repo         *repository.ActorRepo
+	MovieService *MovieService
 }
 
 func (s *ActorService) GetAllActorsService(page int, size int) (model.ActorPage, error) {
@@ -48,6 +50,18 @@ func (s *ActorService) GetAllActorsService(page int, size int) (model.ActorPage,
 
 func (s *ActorService) GetActorByIDService(id int) (model.Actor, error) {
 	return s.Repo.GetActorByID(id)
+}
+
+func (s *ActorService) GetMoviesByActorIDService(
+	ctx context.Context,
+	actorID int,
+	page int,
+	size int,
+) (*model.PaginatedMoviesResponse, error) {
+	if _, err := s.Repo.GetActorByID(actorID); err != nil {
+		return nil, err
+	}
+	return s.MovieService.ListMovies(ctx, 0, int64(actorID), 0, "", page, size)
 }
 
 func (s *ActorService) GetActorsByNameService(name string, page int, size int) (model.ActorPage, error) {
