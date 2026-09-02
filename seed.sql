@@ -10,6 +10,11 @@ INSERT OR IGNORE INTO genres (name) VALUES
     ('Comedy'),
     ('Thriller'),
     ('Animation');
+    ('Romance');
+    ('Sci-fi');
+    ('Horror');
+    ('Children');
+
 
 INSERT INTO actors (name, birth_date)
 SELECT column1, column2
@@ -69,26 +74,26 @@ WHERE NOT EXISTS (
 );
 
 WITH pairs(movie_title, genre_name) AS (VALUES
-    ('The Matrix', 'Action'), ('The Matrix', 'Sci-fi'), ('The Matrix', 'Futurism'),
+    ('The Matrix', 'Action'), ('The Matrix', 'Sci-fi'), ('The Matrix', 'Thriller'),
     ('Inception', 'Action'), ('Inception', 'Sci-fi'), ('Inception', 'Thriller'),
     ('Jurassic Park', 'Action'), ('Jurassic Park', 'Children'),
     ('Toy Story', 'Animation'), ('Toy Story', 'Comedy'), ('Toy Story', 'Children'),
     ('Spirited Away', 'Animation'), ('Spirited Away', 'Children'),
     ('The Dark Knight', 'Action'), ('The Dark Knight', 'Drama'), ('The Dark Knight', 'Thriller'),
-    ('Get Out', 'HORROR'), ('Get Out', 'Thriller'),
-    ('Blade Runner', 'Sci-fi'), ('Blade Runner', 'Futurism'), ('Blade Runner', 'Drama'),
-    ('Casablanca', 'Drama'), ('Casablanca', 'Rom-com'),
+    ('Get Out', 'Horror'), ('Get Out', 'Thriller'),
+    ('Blade Runner', 'Sci-fi'), ('Blade Runner', 'Thriller'), ('Blade Runner', 'Drama'),
+    ('Casablanca', 'Drama'), ('Casablanca', 'Romance'),
     ('Parasite', 'Drama'), ('Parasite', 'Thriller'),
     ('Back to the Future', 'Sci-fi'), ('Back to the Future', 'Comedy'), ('Back to the Future', 'Children'),
-    ('Alien', 'HORROR'), ('Alien', 'Sci-fi'),
+    ('Alien', 'Horror'), ('Alien', 'Sci-fi'),
     ('The Avengers', 'Action'), ('The Avengers', 'Sci-fi'),
-    ('The Princess Bride', 'Rom-com'), ('The Princess Bride', 'Comedy'),
-    ('Mad Max: Fury Road', 'Action'), ('Mad Max: Fury Road', 'Futurism'),
+    ('The Princess Bride', 'Romance'), ('The Princess Bride', 'Comedy'),
+    ('Mad Max: Fury Road', 'Action'), ('Mad Max: Fury Road', 'Thriller'),
     ('Everything Everywhere All at Once', 'Action'), ('Everything Everywhere All at Once', 'Comedy'),
     ('The Godfather', 'Drama'),
-    ('Pan''s Labyrinth', 'HORROR'), ('Pan''s Labyrinth', 'Drama'),
-    ('Children of Men', 'Sci-fi'), ('Children of Men', 'Futurism'),
-    ('When Harry Met Sally', 'Rom-com'), ('When Harry Met Sally', 'Comedy'),
+    ('Pan''s Labyrinth', 'Horror'), ('Pan''s Labyrinth', 'Drama'),
+    ('Children of Men', 'Sci-fi'), ('Children of Men', 'Thriller'),
+    ('When Harry Met Sally', 'Romance'), ('When Harry Met Sally', 'Comedy'),
     ('Forrest Gump', 'Drama'), ('Forrest Gump', 'Comedy'),
     ('Star Wars', 'Action'), ('Star Wars', 'Sci-fi'), ('Star Wars', 'Children')
 )

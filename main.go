@@ -41,7 +41,7 @@ func main() {
 	}
 	repo := &repository.GenreRepo{DB: db}
 	genreService := &service.GenreService{Repo: repo}
-	genreHandler := &handler.GenreHandler{GnrRepo: genreService}
+	genreHandler := &handler.GenreHandler{Service: genreService}
 
 	actorRepo := &repository.ActorRepo{DB: db}
 	actorService := &service.ActorService{Repo: actorRepo}

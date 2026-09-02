@@ -19,7 +19,7 @@ func NewMovieService(repo *repository.MovieRepo) *MovieService {
 }
 
 func (s *MovieService) CreateMovie(ctx context.Context, m *model.Movie) (*model.MovieResponse, error) {
-	if m.Title == "" || m.ReleaseYear <= 0 || m.Duration <= 0 {
+	if strings.TrimSpace(m.Title) == "" || m.ReleaseYear <= 0 || m.Duration <= 0 {
 		return nil, ErrInvalidInput
 	}
 	if err := s.validateMovieAssociations(ctx, m.GenreIDs, m.ActorIDs); err != nil {

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"movies/model"
 	"movies/repository"
@@ -39,28 +40,78 @@ func (s *GenreService) GetMoviesByGenreID(
 	return s.MovieService.ListMovies(ctx, int64(genreID), 0, 0, "", page, size)
 }
 
-func (s *GenreService) CreateGenre(genre model.Genre) (model.Genre, error) {
-	if genre.Name == "" {
-		return model.Genre{}, fmt.Errorf("%w: genre name cannot be blank", ErrInvalidInput)
+func (s *GenreService) CreateGenre(input model.CreateGenreInput) (model.Genre, error) {
+	name := strings.TrimSpace(input.Name)
+
+	if name == "" {
+		return model.Genre{}, fmt.Errorf(
+			"%w: genre name cannot be blank",
+			ErrInvalidInput,
+		)
 	}
-	return s.Repo.CreateGenre(genre)
+
+	return s.Repo.CreateGenre(model.Genre{Name: name})
 }
 
 func (s *GenreService) CountGenres() (int, error) {
 	return s.Repo.CountGenres()
 }
 
-func (s *GenreService) UpdateGenre(genre model.Genre) (model.Genre, error) {
-	if genre.Name == "" {
-		return model.Genre{}, fmt.Errorf("%w: genre name cannot be blank", ErrInvalidInput)
+func (s *GenreService) UpdateGenre(id int, input model.UpdateGenreInput) (model.Genre, error) {
+	if input.ID != nil {
+		return model.Genre{}, fmt.Errorf(
+			"%w: genre id cannot be changed",
+			ErrInvalidInput,
+		)
 	}
+
+	if input.Name == nil {
+		return model.Genre{}, fmt.Errorf(
+			"%w: update contains no fields",
+			ErrInvalidInput,
+		)
+	}
+
+	genre, err := s.Repo.GetGenreByID(id)
+	if err != nil {
+		return model.Genre{}, err
+	}
+
+	name := strings.TrimSpace(*input.Name)
+	if name == "" {
+		return model.Genre{}, fmt.Errorf(
+			"%w: genre name cannot be blank",
+			ErrInvalidInput,
+		)
+	}
+	genre.Name = name
+
 	return s.Repo.UpdateGenre(genre)
 }
 
-func (s *GenreService) DeleteGenre(id int) error {
-	return s.Repo.DeleteGenre(id)
-}
+func (s *GenreService) DeleteGenreService(id int, force bool) error {
+	genre, err := s.Repo.GetGenreByID(id)
+	if err != nil {
+		return err
+	}
 
-func (s *GenreService) ForceDelete(id int) error {
-	return s.Repo.ForceDelete(id)
+	if force {
+		return s.Repo.ForceDelete(id)
+	}
+
+	movieCount, err := s.Repo.CountMoviesForGenre(id)
+	if err != nil {
+		return err
+	}
+
+	if movieCount > 0 {
+		return GenreHasMoviesError{
+			Resource:        "genre",
+			ResourceName:    genre.Name,
+			RelatedResource: "movie",
+			Count:           movieCount,
+		}
+	}
+
+	return s.Repo.DeleteGenre(id)
 }

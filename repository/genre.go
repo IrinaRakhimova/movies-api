@@ -77,33 +77,12 @@ func (r *GenreRepo) CountMoviesForGenre(genreID int) (int, error) {
 }
 
 func (r *GenreRepo) DeleteGenre(id int) error {
-
-	num, err3 := r.CountMoviesForGenre(id)
-
-	if err3 != nil {
-		return err3
-	}
-
-	if num > 0 {
-		genre, err := r.GetGenreByID(id)
-		if err != nil {
-			return err
-		}
-		return HasAssociatedMoviesError{
-			Resource:        "genre",
-			ResourceName:    genre.Name,
-			RelatedResource: "movie",
-			Count:           num,
-		}
-	}
-
 	result, err := r.DB.Exec("DELETE FROM genres WHERE id = ?", id)
 	if err != nil {
 		return err
 	}
 
 	rows, err := result.RowsAffected()
-
 	if err != nil {
 		return err
 	}
@@ -113,7 +92,6 @@ func (r *GenreRepo) DeleteGenre(id int) error {
 	}
 
 	return nil
-
 }
 
 func (r *GenreRepo) CountGenres() (int, error) {
