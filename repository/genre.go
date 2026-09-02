@@ -90,8 +90,10 @@ func (r *GenreRepo) DeleteGenre(id int) error {
 			return err
 		}
 		return HasAssociatedMoviesError{
-			GenreName: genre.Name,
-			Count:     num,
+			Resource:        "genre",
+			ResourceName:    genre.Name,
+			RelatedResource: "movie",
+			Count:           num,
 		}
 	}
 

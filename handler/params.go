@@ -65,3 +65,23 @@ func parsePagination(
 
 	return page, size, nil
 }
+
+func parseOptionalPositiveInt64(
+	r *http.Request,
+	name string,
+) (int64, error) {
+	value := r.URL.Query().Get(name)
+	if value == "" {
+		return 0, nil
+	}
+
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || parsed < 1 {
+		return 0, fmt.Errorf(
+			"%s must be a positive integer",
+			name,
+		)
+	}
+
+	return parsed, nil
+}

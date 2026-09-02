@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"movies/model"
 	"movies/service"
@@ -14,16 +15,33 @@ type MovieHandler struct {
 }
 
 func (h *MovieHandler) ListMoviesHandler(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	genreID, _ := strconv.ParseInt(q.Get("genre"), 10, 64)
-	actorID, _ := strconv.ParseInt(q.Get("actor"), 10, 64)
-	year, _ := strconv.ParseInt(q.Get("year"), 10, 64)
-	page, _ := strconv.Atoi(q.Get("page"))
-	size, _ := strconv.Atoi(q.Get("size"))
+	genreID, err := parseOptionalPositiveInt64(r, "genre")
+	if err != nil {
+		handleBadRequest(w, err)
+		return
+	}
+
+	actorID, err := parseOptionalPositiveInt64(r, "actor")
+	if err != nil {
+		handleBadRequest(w, err)
+		return
+	}
+
+	year, err := parseOptionalPositiveInt64(r, "year")
+	if err != nil {
+		handleBadRequest(w, err)
+		return
+	}
+
+	page, size, err := parsePagination(r)
+	if err != nil {
+		handleBadRequest(w, err)
+		return
+	}
 
 	res, err := h.Service.ListMovies(r.Context(), genreID, actorID, year, "", page, size)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		handleError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
@@ -32,16 +50,13 @@ func (h *MovieHandler) ListMoviesHandler(w http.ResponseWriter, r *http.Request)
 func (h *MovieHandler) CreateMovieHandler(w http.ResponseWriter, r *http.Request) {
 	var m model.Movie
 	if err := decodeJSON(r, &m); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		handleBadRequest(w, err)
 		return
 	}
 
 	created, err := h.Service.CreateMovie(r.Context(), &m)
-	if errors.Is(err, service.ErrInvalidInput) {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	} else if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if err != nil {
+		handleError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, created)
@@ -49,8 +64,8 @@ func (h *MovieHandler) CreateMovieHandler(w http.ResponseWriter, r *http.Request
 
 func (h *MovieHandler) GetMovieByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.Error(w, "Invalid movie ID", http.StatusBadRequest)
+	if err != nil || id < 1 {
+		handleInvalidID(w, "movie")
 		return
 	}
 
@@ -64,14 +79,14 @@ func (h *MovieHandler) GetMovieByIdHandler(w http.ResponseWriter, r *http.Reques
 
 func (h *MovieHandler) UpdateMovieHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.Error(w, "Invalid movie ID", http.StatusBadRequest)
+	if err != nil || id < 1 {
+		handleInvalidID(w, "movie")
 		return
 	}
 
 	var input model.UpdateMovieInput
 	if err := decodeJSON(r, &input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		handleBadRequest(w, err)
 		return
 	}
 
@@ -85,8 +100,8 @@ func (h *MovieHandler) UpdateMovieHandler(w http.ResponseWriter, r *http.Request
 
 func (h *MovieHandler) DeleteMovieHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.Error(w, "Invalid movie ID", http.StatusBadRequest)
+	if err != nil || id < 1 {
+		handleInvalidID(w, "movie")
 		return
 	}
 
@@ -98,10 +113,15 @@ func (h *MovieHandler) DeleteMovieHandler(w http.ResponseWriter, r *http.Request
 }
 
 func (h *MovieHandler) SearchMoviesHandler(w http.ResponseWriter, r *http.Request) {
-	title := r.URL.Query().Get("title")
+	title := strings.TrimSpace(r.URL.Query().Get("title"))
+	if title == "" {
+		handleBadRequest(w, errors.New("title cannot be blank"))
+		return
+	}
+
 	res, err := h.Service.ListMovies(r.Context(), 0, 0, 0, title, 0, 50)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		handleError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, res.Data)
@@ -109,8 +129,8 @@ func (h *MovieHandler) SearchMoviesHandler(w http.ResponseWriter, r *http.Reques
 
 func (h *MovieHandler) GetMovieActorsHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.Error(w, "Invalid movie ID", http.StatusBadRequest)
+	if err != nil || id < 1 {
+		handleInvalidID(w, "movie")
 		return
 	}
 

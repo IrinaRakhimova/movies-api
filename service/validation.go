@@ -48,3 +48,30 @@ func validateIDs(ids []int) error {
 
 	return nil
 }
+
+func validateAssociationIDs(ids []int, entity string) error {
+	seen := make(map[int]struct{}, len(ids))
+
+	for _, id := range ids {
+		if id < 1 {
+			return fmt.Errorf(
+				"%w: %s IDs must be positive integers",
+				ErrInvalidInput,
+				entity,
+			)
+		}
+
+		if _, exists := seen[id]; exists {
+			return fmt.Errorf(
+				"%w: %s ID %d appears more than once",
+				ErrInvalidInput,
+				entity,
+				id,
+			)
+		}
+
+		seen[id] = struct{}{}
+	}
+
+	return nil
+}

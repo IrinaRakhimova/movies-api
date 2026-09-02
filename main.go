@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"movies/handler"
 	"movies/repository"
 	"movies/service"
 
-	_ "github.com/glebarez/go-sqlite"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func main() {
@@ -23,6 +24,14 @@ func main() {
 	defer db.Close()
 	fmt.Println("Connected to the SQLite database successfully.")
 
+	if len(os.Args) > 1 && os.Args[1] == "--seed" {
+		if err := SeedDB(db); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("Sample data added successfully.")
+		return
+	}
+
 	// Get the version of SQLite
 	var sqliteVersion string
 	err = db.QueryRow("select sqlite_version()").Scan(&sqliteVersion)
@@ -31,7 +40,8 @@ func main() {
 		return
 	}
 	repo := &repository.GenreRepo{DB: db}
-	genreHandler := &handler.GenreHandler{GnrRepo: repo}
+	genreService := &service.GenreService{Repo: repo}
+	genreHandler := &handler.GenreHandler{GnrRepo: genreService}
 
 	actorRepo := &repository.ActorRepo{DB: db}
 	actorService := &service.ActorService{Repo: actorRepo}
@@ -40,6 +50,8 @@ func main() {
 	movieRepo := &repository.MovieRepo{DB: db}
 	movieService := &service.MovieService{Repo: movieRepo}
 	movieHandler := &handler.MovieHandler{Service: movieService}
+	genreService.MovieService = movieService
+	actorService.MovieService = movieService
 
 	fmt.Println(sqliteVersion)
 

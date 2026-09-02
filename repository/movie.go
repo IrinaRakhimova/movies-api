@@ -18,6 +18,30 @@ func NewMovieRepo(db *sql.DB) *MovieRepo {
 	return &MovieRepo{DB: db}
 }
 
+func (r *MovieRepo) GenreExists(ctx context.Context, id int) (bool, error) {
+	var exists int
+	err := r.DB.QueryRowContext(ctx, "SELECT 1 FROM genres WHERE id = ?", id).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (r *MovieRepo) ActorExists(ctx context.Context, id int) (bool, error) {
+	var exists int
+	err := r.DB.QueryRowContext(ctx, "SELECT 1 FROM actors WHERE id = ?", id).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func (r *MovieRepo) Create(ctx context.Context, m *model.Movie) (int64, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -64,36 +88,14 @@ func (r *MovieRepo) GetByID(ctx context.Context, id int64) (*model.MovieResponse
 		return nil, err
 	}
 
-	// Retrieve associated genres
-	gRows, err := r.DB.QueryContext(ctx, `
-		SELECT g.id, g.name
-		FROM genres g
-		JOIN movie_genres mg ON g.id = mg.genre_id
-		WHERE mg.movie_id = ?`, id)
-	if err == nil {
-		defer gRows.Close()
-		for gRows.Next() {
-			var g model.Genre
-			if err := gRows.Scan(&g.ID, &g.Name); err == nil {
-				resp.Genres = append(resp.Genres, g)
-			}
-		}
+	resp.Genres, err = r.GetGenresByMovieID(ctx, id)
+	if err != nil {
+		return nil, err
 	}
 
-	// Retrieve associated actors
-	aRows, err := r.DB.QueryContext(ctx, `
-		SELECT a.id, a.name, a.birth_date
-		FROM actors a
-		JOIN movie_actors ma ON a.id = ma.actor_id
-		WHERE ma.movie_id = ?`, id)
-	if err == nil {
-		defer aRows.Close()
-		for aRows.Next() {
-			var a model.Actor
-			if err := aRows.Scan(&a.ID, &a.Name, &a.BirthDate); err == nil {
-				resp.Actors = append(resp.Actors, a)
-			}
-		}
+	resp.Actors, err = r.GetActorsByMovieID(ctx, id)
+	if err != nil {
+		return nil, err
 	}
 
 	return &resp, nil
@@ -148,8 +150,52 @@ func (r *MovieRepo) List(ctx context.Context, genreID, actorID, year int64, sear
 		}
 		movies = append(movies, m)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	if err := rows.Close(); err != nil {
+		return nil, 0, err
+	}
+
+	for i := range movies {
+		genres, err := r.GetGenresByMovieID(ctx, int64(movies[i].ID))
+		if err != nil {
+			return nil, 0, err
+		}
+		actors, err := r.GetActorsByMovieID(ctx, int64(movies[i].ID))
+		if err != nil {
+			return nil, 0, err
+		}
+		movies[i].Genres = genres
+		movies[i].Actors = actors
+	}
 
 	return movies, totalItems, nil
+}
+
+func (r *MovieRepo) GetGenresByMovieID(ctx context.Context, movieID int64) ([]model.Genre, error) {
+	rows, err := r.DB.QueryContext(ctx, `
+		SELECT g.id, g.name
+		FROM genres g
+		JOIN movie_genres mg ON g.id = mg.genre_id
+		WHERE mg.movie_id = ?`, movieID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	genres := []model.Genre{}
+	for rows.Next() {
+		var genre model.Genre
+		if err := rows.Scan(&genre.ID, &genre.Name); err != nil {
+			return nil, err
+		}
+		genres = append(genres, genre)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return genres, nil
 }
 
 func (r *MovieRepo) Update(ctx context.Context, id int64, input *model.UpdateMovieInput) error {
@@ -239,12 +285,16 @@ func (r *MovieRepo) GetActorsByMovieID(ctx context.Context, movieID int64) ([]mo
 	}
 	defer rows.Close()
 
-	var actors []model.Actor
+	actors := []model.Actor{}
 	for rows.Next() {
 		var a model.Actor
-		if err := rows.Scan(&a.ID, &a.Name, &a.BirthDate); err == nil {
-			actors = append(actors, a)
+		if err := rows.Scan(&a.ID, &a.Name, &a.BirthDate); err != nil {
+			return nil, err
 		}
+		actors = append(actors, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return actors, nil
 }
