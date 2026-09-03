@@ -6,6 +6,8 @@ import (
 	"movies/service"
 	"net/http"
 	"strconv"
+
+	"movies/helper"
 )
 
 type ActorHandler struct {
@@ -24,13 +26,9 @@ func (h *ActorHandler) GetActorsHandler(w http.ResponseWriter, r *http.Request) 
 	var result model.ActorPage
 
 	if name != "" {
-		result, err = h.Service.GetActorsByNameService(
-			name,
-			page,
-			size,
-		)
+		result, err = h.Service.GetActorsByNameService(r.Context(), name, page, size)
 	} else {
-		result, err = h.Service.GetAllActorsService(
+		result, err = h.Service.GetAllActorsService(r.Context(),
 			page,
 			size,
 		)
@@ -41,7 +39,7 @@ func (h *ActorHandler) GetActorsHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	writeJSON(w, http.StatusOK, result)
+	helper.WriteJSON(w, http.StatusOK, result)
 }
 
 func (h *ActorHandler) GetActorByIDHandler(w http.ResponseWriter, r *http.Request) {
@@ -52,30 +50,30 @@ func (h *ActorHandler) GetActorByIDHandler(w http.ResponseWriter, r *http.Reques
 
 	}
 
-	actor, err := h.Service.GetActorByIDService(id)
+	actor, err := h.Service.GetActorByIDService(r.Context(), id)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, actor)
+	helper.WriteJSON(w, http.StatusOK, actor)
 }
 
 func (h *ActorHandler) CreateActorHandler(w http.ResponseWriter, r *http.Request) {
 	var request model.CreateActorInput
 
-	if err := decodeJSON(r, &request); err != nil {
+	if err := helper.DecodeJSON(r, &request); err != nil {
 		handleBadRequest(w, err)
 		return
 	}
 
-	actor, err := h.Service.CreateActorService(request)
+	actor, err := h.Service.CreateActorService(r.Context(), request)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, actor)
+	helper.WriteJSON(w, http.StatusCreated, actor)
 }
 
 func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request) {
@@ -88,19 +86,19 @@ func (h *ActorHandler) UpdateActorHandler(w http.ResponseWriter, r *http.Request
 
 	var request model.UpdateActorInput
 
-	if err := decodeJSON(r, &request); err != nil {
+	if err := helper.DecodeJSON(r, &request); err != nil {
 		handleBadRequest(w, err)
 		return
 	}
 
-	actor, err := h.Service.UpdateActorService(id, request)
+	actor, err := h.Service.UpdateActorService(r.Context(), id, request)
 
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, actor)
+	helper.WriteJSON(w, http.StatusOK, actor)
 }
 
 func (h *ActorHandler) DeleteActorHandler(
@@ -109,7 +107,7 @@ func (h *ActorHandler) DeleteActorHandler(
 ) {
 	id, err := parseActorID(r)
 	if err != nil {
-		handleBadRequest(w, err)
+		handleInvalidID(w, "actor")
 		return
 	}
 
@@ -119,10 +117,7 @@ func (h *ActorHandler) DeleteActorHandler(
 		return
 	}
 
-	if err := h.Service.DeleteActorService(
-		id,
-		force,
-	); err != nil {
+	if err := h.Service.DeleteActorService(r.Context(), id, force); err != nil {
 		handleError(w, err)
 		return
 	}

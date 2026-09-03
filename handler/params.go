@@ -13,14 +13,15 @@ func parseForce(r *http.Request) (bool, error) {
 		return false, nil
 	}
 
-	force, err := strconv.ParseBool(value)
-	if err != nil {
-		return false, fmt.Errorf(
-			"force must be true or false",
-		)
+	if value == "true" {
+		return true, nil
 	}
 
-	return force, nil
+	if value == "false" {
+		return false, nil
+	}
+
+	return false, fmt.Errorf("invalid force parameter, expected 'true'")
 }
 
 func parsePagination(
@@ -66,21 +67,15 @@ func parsePagination(
 	return page, size, nil
 }
 
-func parseOptionalPositiveInt64(
-	r *http.Request,
-	name string,
-) (int64, error) {
+func parseOptionalPositiveInt(r *http.Request, name string) (int, error) {
 	value := r.URL.Query().Get(name)
 	if value == "" {
 		return 0, nil
 	}
 
-	parsed, err := strconv.ParseInt(value, 10, 64)
+	parsed, err := strconv.Atoi(value)
 	if err != nil || parsed < 1 {
-		return 0, fmt.Errorf(
-			"%s must be a positive integer",
-			name,
-		)
+		return 0, fmt.Errorf("%s must be a positive integer", name)
 	}
 
 	return parsed, nil

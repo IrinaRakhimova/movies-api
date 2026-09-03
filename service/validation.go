@@ -3,13 +3,15 @@ package service
 import (
 	"fmt"
 	"time"
+
+	"movies/apperror"
 )
 
 func validateBirthDate(value string) error {
 	if value == "" {
 		return fmt.Errorf(
 			"%w: birthDate is required",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
@@ -17,7 +19,7 @@ func validateBirthDate(value string) error {
 	if err != nil {
 		return fmt.Errorf(
 			"%w: birthDate must use YYYY-MM-DD format",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
@@ -31,14 +33,14 @@ func validateIDs(ids []int) error {
 		if id < 1 {
 			return fmt.Errorf(
 				"%w: movie IDs must be positive integers",
-				ErrInvalidInput,
+				apperror.ErrInvalidInput,
 			)
 		}
 
 		if _, exists := seen[id]; exists {
 			return fmt.Errorf(
 				"%w: movie ID %d appears more than once",
-				ErrInvalidInput,
+				apperror.ErrInvalidInput,
 				id,
 			)
 		}
@@ -56,7 +58,7 @@ func validateAssociationIDs(ids []int, entity string) error {
 		if id < 1 {
 			return fmt.Errorf(
 				"%w: %s IDs must be positive integers",
-				ErrInvalidInput,
+				apperror.ErrInvalidInput,
 				entity,
 			)
 		}
@@ -64,7 +66,7 @@ func validateAssociationIDs(ids []int, entity string) error {
 		if _, exists := seen[id]; exists {
 			return fmt.Errorf(
 				"%w: %s ID %d appears more than once",
-				ErrInvalidInput,
+				apperror.ErrInvalidInput,
 				entity,
 				id,
 			)

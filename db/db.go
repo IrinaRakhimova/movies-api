@@ -1,4 +1,4 @@
-package main
+package db
 
 import (
 	"database/sql"
@@ -12,7 +12,7 @@ func InitDB(path string) (*sql.DB, error) {
 		return nil, err
 	}
 
-	schema, err := os.ReadFile("schema.sql")
+	schema, err := os.ReadFile("db/schema.sql")
 	if err != nil {
 		return nil, fmt.Errorf("reading schema: %w", err)
 	}
@@ -27,7 +27,7 @@ func InitDB(path string) (*sql.DB, error) {
 }
 
 func SeedDB(db *sql.DB) error {
-	seed, err := os.ReadFile("seed.sql")
+	seed, err := os.ReadFile("db/seed.sql")
 	if err != nil {
 		return fmt.Errorf("reading seed data: %w", err)
 	}

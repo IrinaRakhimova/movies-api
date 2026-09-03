@@ -3,39 +3,40 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
+
+	"movies/apperror"
 	"movies/model"
 	"movies/repository"
-	"strings"
 )
 
 type ActorService struct {
-	Repo         *repository.ActorRepo
-	MovieService *MovieService
+	Repo *repository.ActorRepo
 }
 
-func (s *ActorService) GetAllActorsService(page int, size int) (model.ActorPage, error) {
+func (s *ActorService) GetAllActorsService(ctx context.Context, page int, size int) (model.ActorPage, error) {
 	if page < 0 {
 		return model.ActorPage{}, fmt.Errorf(
 			"%w: page cannot be negative",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
 	if size < 1 || size > 100 {
 		return model.ActorPage{}, fmt.Errorf(
 			"%w: size must be between 1 and 100",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
 	offset := page * size
 
-	actors, err := s.Repo.GetAllActors(size, offset)
+	actors, err := s.Repo.GetAllActors(ctx, size, offset)
 	if err != nil {
 		return model.ActorPage{}, err
 	}
 
-	total, err := s.Repo.CountActors()
+	total, err := s.Repo.CountActors(ctx)
 	if err != nil {
 		return model.ActorPage{}, err
 	}
@@ -48,55 +49,42 @@ func (s *ActorService) GetAllActorsService(page int, size int) (model.ActorPage,
 	}, nil
 }
 
-func (s *ActorService) GetActorByIDService(id int) (model.Actor, error) {
-	return s.Repo.GetActorByID(id)
+func (s *ActorService) GetActorByIDService(ctx context.Context, id int) (model.Actor, error) {
+	return s.Repo.GetActorByID(ctx, id)
 }
 
-func (s *ActorService) GetMoviesByActorIDService(
-	ctx context.Context,
-	actorID int,
-	page int,
-	size int,
-) (*model.PaginatedMoviesResponse, error) {
-	if _, err := s.Repo.GetActorByID(actorID); err != nil {
-		return nil, err
-	}
-	return s.MovieService.ListMovies(ctx, 0, int64(actorID), 0, "", page, size)
-}
-
-func (s *ActorService) GetActorsByNameService(name string, page int, size int) (model.ActorPage, error) {
+func (s *ActorService) GetActorsByNameService(ctx context.Context, name string, page int, size int) (model.ActorPage, error) {
 	name = strings.TrimSpace(name)
 
 	if name == "" {
 		return model.ActorPage{}, fmt.Errorf(
 			"%w: actor name cannot be blank",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
 	if page < 0 {
 		return model.ActorPage{}, fmt.Errorf(
 			"%w: page cannot be negative",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
 	if size < 1 || size > 100 {
 		return model.ActorPage{}, fmt.Errorf(
 			"%w: size must be between 1 and 100",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
 	offset := page * size
 
-	actors, err := s.Repo.GetActorsByName(name, size, offset)
-
+	actors, err := s.Repo.GetActorsByName(ctx, name, size, offset)
 	if err != nil {
 		return model.ActorPage{}, err
 	}
 
-	total, err := s.Repo.CountActorsByName(name)
+	total, err := s.Repo.CountActorsByName(ctx, name)
 	if err != nil {
 		return model.ActorPage{}, err
 	}
@@ -109,13 +97,13 @@ func (s *ActorService) GetActorsByNameService(name string, page int, size int) (
 	}, nil
 }
 
-func (s *ActorService) CreateActorService(input model.CreateActorInput) (model.Actor, error) {
+func (s *ActorService) CreateActorService(ctx context.Context, input model.CreateActorInput) (model.Actor, error) {
 	name := strings.TrimSpace(input.Name)
 
 	if name == "" {
 		return model.Actor{}, fmt.Errorf(
 			"%w: actor name cannot be blank",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
@@ -130,25 +118,25 @@ func (s *ActorService) CreateActorService(input model.CreateActorInput) (model.A
 		BirthDate: birthDate,
 	}
 
-	return s.Repo.CreateActor(actor)
+	return s.Repo.CreateActor(ctx, actor)
 }
 
-func (s *ActorService) UpdateActorService(id int, input model.UpdateActorInput) (model.Actor, error) {
+func (s *ActorService) UpdateActorService(ctx context.Context, id int, input model.UpdateActorInput) (model.Actor, error) {
 	if input.ID != nil {
 		return model.Actor{}, fmt.Errorf(
 			"%w: actor id cannot be changed",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
 	if input.Name == nil && input.BirthDate == nil && input.MovieIDs == nil {
 		return model.Actor{}, fmt.Errorf(
 			"%w: update contains no fields",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
-	actor, err := s.Repo.GetActorByID(id)
+	actor, err := s.Repo.GetActorByID(ctx, id)
 	if err != nil {
 		return model.Actor{}, err
 	}
@@ -158,7 +146,7 @@ func (s *ActorService) UpdateActorService(id int, input model.UpdateActorInput) 
 		if name == "" {
 			return model.Actor{}, fmt.Errorf(
 				"%w: actor name cannot be blank",
-				ErrInvalidInput,
+				apperror.ErrInvalidInput,
 			)
 		}
 		actor.Name = name
@@ -180,32 +168,26 @@ func (s *ActorService) UpdateActorService(id int, input model.UpdateActorInput) 
 		}
 	}
 
-	return s.Repo.UpdateActorWithMovies(
-		actor,
-		input.MovieIDs,
-	)
+	return s.Repo.UpdateActorWithMovies(ctx, actor, input.MovieIDs)
 }
 
-func (s *ActorService) DeleteActorService(
-	id int,
-	force bool,
-) error {
-	actor, err := s.Repo.GetActorByID(id)
+func (s *ActorService) DeleteActorService(ctx context.Context, id int, force bool) error {
+	actor, err := s.Repo.GetActorByID(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	if force {
-		return s.Repo.ForceDeleteActor(id)
+		return s.Repo.ForceDeleteActor(ctx, id)
 	}
 
-	movieCount, err := s.Repo.CountActorMovies(id)
+	movieCount, err := s.Repo.CountActorMovies(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	if movieCount > 0 {
-		return ActorHasMoviesError{
+		return apperror.AssociationError{
 			Resource:        "actor",
 			ResourceName:    actor.Name,
 			RelatedResource: "movie",
@@ -213,5 +195,5 @@ func (s *ActorService) DeleteActorService(
 		}
 	}
 
-	return s.Repo.DeleteActor(id)
+	return s.Repo.DeleteActor(ctx, id)
 }

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 
+	"movies/db"
 	"movies/handler"
 	"movies/repository"
 	"movies/service"
@@ -15,43 +16,41 @@ import (
 
 func main() {
 	// Connect to the SQLite database
-	db, err := InitDB("./my.db")
+	database, err := db.InitDB("db/my.db")
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	defer db.Close()
-	fmt.Println("Connected to the SQLite database successfully.")
+	defer database.Close()
+	fmt.Println("SQLite database connected succesfully folks, and with 0 sugar")
 
 	if len(os.Args) > 1 && os.Args[1] == "--seed" {
-		if err := SeedDB(db); err != nil {
+		if err := db.SeedDB(database); err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println("Sample data added successfully.")
+		fmt.Println("Sample data added BEAUTIFULLY.")
 		return
 	}
 
 	// Get the version of SQLite
 	var sqliteVersion string
-	err = db.QueryRow("select sqlite_version()").Scan(&sqliteVersion)
+	err = database.QueryRow("select sqlite_version()").Scan(&sqliteVersion)
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-	repo := &repository.GenreRepo{DB: db}
+	repo := &repository.GenreRepo{DB: database}
 	genreService := &service.GenreService{Repo: repo}
 	genreHandler := &handler.GenreHandler{Service: genreService}
 
-	actorRepo := &repository.ActorRepo{DB: db}
+	actorRepo := &repository.ActorRepo{DB: database}
 	actorService := &service.ActorService{Repo: actorRepo}
 	actorHandler := &handler.ActorHandler{Service: actorService}
 
-	movieRepo := &repository.MovieRepo{DB: db}
+	movieRepo := &repository.MovieRepo{DB: database}
 	movieService := &service.MovieService{Repo: movieRepo}
 	movieHandler := &handler.MovieHandler{Service: movieService}
-	genreService.MovieService = movieService
-	actorService.MovieService = movieService
 
 	fmt.Println(sqliteVersion)
 

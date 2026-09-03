@@ -1,12 +1,12 @@
 package model
 
 type Movie struct {
-	ID          int     `json:"id"`
-	Title       string  `json:"title"`
-	ReleaseYear int     `json:"releaseYear"`
-	Duration    int     `json:"duration"`
-	GenreIDs    []int   `json:"genreIds"`
-	ActorIDs    []int   `json:"actorIds"`
+	ID          int    `json:"id"`
+	Title       string `json:"title"`
+	ReleaseYear int    `json:"releaseYear"`
+	Duration    int    `json:"duration"`
+	GenreIDs    []int  `json:"genreIds,omitempty"`
+	ActorIDs    []int  `json:"actorIds,omitempty"`
 }
 
 type MovieResponse struct {
@@ -14,8 +14,8 @@ type MovieResponse struct {
 	Title       string  `json:"title"`
 	ReleaseYear int     `json:"releaseYear"`
 	Duration    int     `json:"duration"`
-	Genres      []Genre `json:"genres"`
-	Actors      []Actor `json:"actors"`
+	Genres      []Genre `json:"genres,omitempty"`
+	Actors      []Actor `json:"actors,omitempty"`
 }
 
 type UpdateMovieInput struct {
