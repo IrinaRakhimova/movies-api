@@ -12,7 +12,7 @@ func InitDB(path string) (*sql.DB, error) {
 		return nil, err
 	}
 
-	schema, err := os.ReadFile("schema.sql")
+	schema, err := os.ReadFile("db/schema.sql")
 	if err != nil {
 		return nil, fmt.Errorf("reading schema: %w", err)
 	}

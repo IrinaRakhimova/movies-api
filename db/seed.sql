@@ -9,10 +9,10 @@ INSERT OR IGNORE INTO genres (name) VALUES
     ('Drama'),
     ('Comedy'),
     ('Thriller'),
-    ('Animation');
-    ('Romance');
-    ('Sci-fi');
-    ('Horror');
+    ('Animation'),
+    ('Romance'),
+    ('Sci-fi'),
+    ('Horror'),
     ('Children');
 
 
