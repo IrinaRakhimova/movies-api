@@ -6,6 +6,8 @@ import (
 	"movies/service"
 	"net/http"
 	"strconv"
+
+	"movies/helper"
 )
 
 type GenreHandler struct {
@@ -19,43 +21,30 @@ func (h *GenreHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	genres, err := h.Service.GetAllGenres(size, page*size)
+	result, err := h.Service.GetAllGenres(r.Context(), page, size)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
-	total, err := h.Service.CountGenres()
-	if err != nil {
-		handleError(w, err)
-		return
-	}
-
-	result := model.GenrePage{
-		Data:  genres,
-		Page:  page,
-		Size:  size,
-		Total: total,
-	}
-
-	writeJSON(w, http.StatusOK, result)
+	helper.WriteJSON(w, http.StatusOK, result)
 }
 
 func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var request model.CreateGenreInput
 
-	if err := decodeJSON(r, &request); err != nil {
+	if err := helper.DecodeJSON(r, &request); err != nil {
 		handleBadRequest(w, err)
 		return
 	}
 
-	genre, err := h.Service.CreateGenre(request)
+	genre, err := h.Service.CreateGenre(r.Context(), request)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, genre)
+	helper.WriteJSON(w, http.StatusCreated, genre)
 }
 
 func (h *GenreHandler) GetByID(w http.ResponseWriter, r *http.Request) {
@@ -65,13 +54,13 @@ func (h *GenreHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	genre, err := h.Service.GetGenreByID(id)
+	genre, err := h.Service.GetGenreByID(r.Context(), id)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, genre)
+	helper.WriteJSON(w, http.StatusOK, genre)
 }
 
 func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
@@ -83,18 +72,18 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	var request model.UpdateGenreInput
 
-	if err := decodeJSON(r, &request); err != nil {
+	if err := helper.DecodeJSON(r, &request); err != nil {
 		handleBadRequest(w, err)
 		return
 	}
 
-	genre, err := h.Service.UpdateGenre(id, request)
+	genre, err := h.Service.UpdateGenre(r.Context(), id, request)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, genre)
+	helper.WriteJSON(w, http.StatusOK, genre)
 }
 
 func (h *GenreHandler) Delete(w http.ResponseWriter, r *http.Request) {
@@ -110,7 +99,7 @@ func (h *GenreHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Service.DeleteGenreService(id, force); err != nil {
+	if err := h.Service.DeleteGenreService(r.Context(), id, force); err != nil {
 		handleError(w, err)
 		return
 	}

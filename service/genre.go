@@ -5,74 +5,76 @@ import (
 	"fmt"
 	"strings"
 
+	"movies/apperror"
 	"movies/model"
 	"movies/repository"
 )
 
 type GenreService struct {
-	Repo         *repository.GenreRepo
-	MovieService *MovieService
+	Repo *repository.GenreRepo
 }
 
-func (s *GenreService) GetAllGenres(limit, offset int) ([]model.Genre, error) {
-	if limit < 1 {
-		return nil, fmt.Errorf("%w: size must be positive", ErrInvalidInput)
+func (s *GenreService) GetAllGenres(ctx context.Context, page, size int) (model.GenrePage, error) {
+	if page < 0 {
+		return model.GenrePage{}, apperror.ErrInvalidInput
 	}
-	if offset < 0 {
-		return nil, fmt.Errorf("%w: offset cannot be negative", ErrInvalidInput)
+	if size < 1 || size > 100 {
+		return model.GenrePage{}, apperror.ErrInvalidInput
 	}
-	return s.Repo.GetAllGenres(limit, offset)
-}
 
-func (s *GenreService) GetGenreByID(id int) (model.Genre, error) {
-	return s.Repo.GetGenreByID(id)
-}
+	offset := page * size
 
-func (s *GenreService) GetMoviesByGenreID(
-	ctx context.Context,
-	genreID int,
-	page int,
-	size int,
-) (*model.PaginatedMoviesResponse, error) {
-	if _, err := s.Repo.GetGenreByID(genreID); err != nil {
-		return nil, err
+	genres, err := s.Repo.GetAllGenres(ctx, size, offset)
+	if err != nil {
+		return model.GenrePage{}, err
 	}
-	return s.MovieService.ListMovies(ctx, int64(genreID), 0, 0, "", page, size)
+
+	total, err := s.Repo.CountGenres(ctx)
+	if err != nil {
+		return model.GenrePage{}, err
+	}
+
+	return model.GenrePage{
+		Data:  genres,
+		Page:  page,
+		Size:  size,
+		Total: total,
+	}, nil
 }
 
-func (s *GenreService) CreateGenre(input model.CreateGenreInput) (model.Genre, error) {
+func (s *GenreService) GetGenreByID(ctx context.Context, id int) (model.Genre, error) {
+	return s.Repo.GetGenreByID(ctx, id)
+}
+
+func (s *GenreService) CreateGenre(ctx context.Context, input model.CreateGenreInput) (model.Genre, error) {
 	name := strings.TrimSpace(input.Name)
 
 	if name == "" {
 		return model.Genre{}, fmt.Errorf(
 			"%w: genre name cannot be blank",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
-	return s.Repo.CreateGenre(model.Genre{Name: name})
+	return s.Repo.CreateGenre(ctx, model.Genre{Name: name})
 }
 
-func (s *GenreService) CountGenres() (int, error) {
-	return s.Repo.CountGenres()
-}
-
-func (s *GenreService) UpdateGenre(id int, input model.UpdateGenreInput) (model.Genre, error) {
+func (s *GenreService) UpdateGenre(ctx context.Context, id int, input model.UpdateGenreInput) (model.Genre, error) {
 	if input.ID != nil {
 		return model.Genre{}, fmt.Errorf(
 			"%w: genre id cannot be changed",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
 	if input.Name == nil {
 		return model.Genre{}, fmt.Errorf(
 			"%w: update contains no fields",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 
-	genre, err := s.Repo.GetGenreByID(id)
+	genre, err := s.Repo.GetGenreByID(ctx, id)
 	if err != nil {
 		return model.Genre{}, err
 	}
@@ -81,31 +83,31 @@ func (s *GenreService) UpdateGenre(id int, input model.UpdateGenreInput) (model.
 	if name == "" {
 		return model.Genre{}, fmt.Errorf(
 			"%w: genre name cannot be blank",
-			ErrInvalidInput,
+			apperror.ErrInvalidInput,
 		)
 	}
 	genre.Name = name
 
-	return s.Repo.UpdateGenre(genre)
+	return s.Repo.UpdateGenre(ctx, genre)
 }
 
-func (s *GenreService) DeleteGenreService(id int, force bool) error {
-	genre, err := s.Repo.GetGenreByID(id)
+func (s *GenreService) DeleteGenreService(ctx context.Context, id int, force bool) error {
+	genre, err := s.Repo.GetGenreByID(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	if force {
-		return s.Repo.ForceDelete(id)
+		return s.Repo.ForceDelete(ctx, id)
 	}
 
-	movieCount, err := s.Repo.CountMoviesForGenre(id)
+	movieCount, err := s.Repo.CountMoviesForGenre(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	if movieCount > 0 {
-		return GenreHasMoviesError{
+		return apperror.AssociationError{
 			Resource:        "genre",
 			ResourceName:    genre.Name,
 			RelatedResource: "movie",
@@ -113,5 +115,5 @@ func (s *GenreService) DeleteGenreService(id int, force bool) error {
 		}
 	}
 
-	return s.Repo.DeleteGenre(id)
+	return s.Repo.DeleteGenre(ctx, id)
 }

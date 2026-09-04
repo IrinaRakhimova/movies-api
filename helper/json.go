@@ -1,4 +1,4 @@
-package handler
+package helper
 
 import (
 	"encoding/json"
@@ -7,7 +7,7 @@ import (
 	"net/http"
 )
 
-func decodeJSON(r *http.Request, destination any) error {
+func DecodeJSON(r *http.Request, destination any) error {
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 
@@ -26,7 +26,7 @@ func decodeJSON(r *http.Request, destination any) error {
 	return nil
 }
 
-func writeJSON(
+func WriteJSON(
 	w http.ResponseWriter,
 	status int,
 	value any,
