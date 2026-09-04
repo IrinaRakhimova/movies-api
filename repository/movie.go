@@ -141,7 +141,7 @@ func (r *MovieRepo) List(ctx context.Context, genreID, actorID, year int, search
 	}
 	defer rows.Close()
 
-	var movies []model.MovieResponse
+	movies := []model.MovieResponse{}
 	for rows.Next() {
 		var m model.MovieResponse
 		if err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration); err != nil {
@@ -243,7 +243,7 @@ func (r *MovieRepo) GetActorsByMovieID(ctx context.Context, movieID int) ([]mode
 	}
 	defer rows.Close()
 
-	var actors []model.Actor
+	actors := []model.Actor{}
 	for rows.Next() {
 		var a model.Actor
 		if err := rows.Scan(&a.ID, &a.Name, &a.BirthDate); err != nil {

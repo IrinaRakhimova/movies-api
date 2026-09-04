@@ -32,7 +32,7 @@ func (r *GenreRepo) GetAllGenres(ctx context.Context, limit int, offset int) ([]
 	}
 	defer rows.Close()
 
-	var genres []model.Genre
+	genres := []model.Genre{}
 	for rows.Next() {
 		var g model.Genre
 		if err := rows.Scan(&g.ID, &g.Name); err != nil {
