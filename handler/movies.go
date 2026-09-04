@@ -120,12 +120,18 @@ func (h *MovieHandler) SearchMoviesHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	res, err := h.Service.ListMovies(r.Context(), 0, 0, 0, title, 0, 50)
+	page, size, err := parsePagination(r)
+	if err != nil {
+		handleBadRequest(w, err)
+		return
+	}
+
+	res, err := h.Service.ListMovies(r.Context(), 0, 0, 0, title, page, size)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
-	helper.WriteJSON(w, http.StatusOK, res.Data)
+	helper.WriteJSON(w, http.StatusOK, res)
 }
 
 func (h *MovieHandler) GetMovieActorsHandler(w http.ResponseWriter, r *http.Request) {
