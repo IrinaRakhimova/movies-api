@@ -16,9 +16,7 @@ INSERT OR IGNORE INTO genres (name) VALUES
     ('Children');
 
 
-INSERT INTO actors (name, birth_date)
-SELECT column1, column2
-FROM (VALUES
+WITH seed(name, birth_date) AS (VALUES
     ('Keanu Reeves', '1964-09-02'),
     ('Carrie-Anne Moss', '1967-08-21'),
     ('Leonardo DiCaprio', '1974-11-11'),
@@ -34,16 +32,17 @@ FROM (VALUES
     ('Song Kang-ho', '1967-01-17'),
     ('Michael J. Fox', '1961-06-09'),
     ('Charlize Theron', '1975-08-07')
-) AS seed
+)
+INSERT INTO actors (name, birth_date)
+SELECT seed.name, seed.birth_date
+FROM seed
 WHERE NOT EXISTS (
     SELECT 1 FROM actors
-    WHERE actors.name = seed.column1
-      AND actors.birth_date = seed.column2
+    WHERE actors.name = seed.name
+      AND actors.birth_date = seed.birth_date
 );
 
-INSERT INTO movies (title, release_year, duration)
-SELECT column1, column2, column3
-FROM (VALUES
+WITH seed(title, release_year, duration) AS (VALUES
     ('The Matrix', 1999, 136),
     ('Inception', 2010, 148),
     ('Jurassic Park', 1993, 127),
@@ -66,11 +65,14 @@ FROM (VALUES
     ('When Harry Met Sally', 1989, 95),
     ('Forrest Gump', 1994, 142),
     ('Star Wars', 1977, 121)
-) AS seed
+)
+INSERT INTO movies (title, release_year, duration)
+SELECT seed.title, seed.release_year, seed.duration
+FROM seed
 WHERE NOT EXISTS (
     SELECT 1 FROM movies
-    WHERE movies.title = seed.column1
-      AND movies.release_year = seed.column2
+    WHERE movies.title = seed.title
+      AND movies.release_year = seed.release_year
 );
 
 WITH pairs(movie_title, movie_year, genre_name) AS (VALUES
